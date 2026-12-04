@@ -10,6 +10,7 @@ Live site: https://scerruti.github.io/capstone-wine-tools/
 | --- | --- |
 | [Soil texture triangle](https://scerruti.github.io/capstone-wine-tools/soil/) | Plots Napa County soils by sand, silt and clay on the USDA texture triangle and an AVA map. A live lookup asks the USDA soil survey about any spot in California, straight from your browser. |
 | [Climate influences assessment](https://scerruti.github.io/capstone-wine-tools/climate/) | A model quiz on how the Pacific High, the California Current, inland heat and the Coast Range shape a site, plus a spoken case with a rubric. |
+| [Soil to grape](https://scerruti.github.io/capstone-wine-tools/soil-to-grape/) | Pick a soil type, texture or California place and follow what it does to water, warmth and vigor, then see which of the course's seven grapes it suits and why, with sources. |
 | [Grapes by cause](https://scerruti.github.io/capstone-wine-tools/grapes/) | Seven grapes placed on cause axes, with a NOAA heat-summation map of California. |
 | [California winery timeline](https://scerruti.github.io/capstone-wine-tools/timeline/) | Place people and events in their era and say why, beside a curve of California's winery count. |
 

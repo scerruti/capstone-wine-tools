@@ -561,6 +561,7 @@ function render() {
       <p><span class="k">The soil</span>${d.body}</p>
       <p><span class="k">For vines</span>${d.vines}</p>
       ${d.ex ? `<p class="ex"><span class="k">Where you see it</span>${d.ex}</p>` : ''}
+      <p><a href="../soil-to-grape/#${encodeURIComponent(cls)}">Which grapes suit ${cls}, and why</a></p>
       <p class="fine">Typical behavior of the fine earth alone, all else equal. Gravel, depth, structure, organic matter, rootstock and irrigation can change every line here.</p>`;
     lastClass = cls;
     if (window.onClassChange) window.onClassChange(cls);
@@ -609,6 +610,13 @@ $('labForm').addEventListener('submit', ev => {
   msg.textContent = Math.abs(tot - 100) < 0.05 ? 'Plotted.' : `Those added to ${+tot.toFixed(1)}%, so they were scaled to 100% before plotting.`;
 });
 
+// Open a class from the address, e.g. #clay%20loam (used by the soil-to-grape page)
+function fromHash() {
+  const h = decodeURIComponent(location.hash.slice(1)).toLowerCase();
+  if (LABEL[h]) { const [s, c] = LABEL[h]; st = { sand: s, silt: 100 - s - c, clay: c }; }
+}
+fromHash();
+window.addEventListener('hashchange', () => { fromHash(); render(); });
 render();
 
 // ---- AVA map ----

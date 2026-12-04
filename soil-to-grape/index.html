@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Soil to Grape</title>
+<meta name="description" content="A limited prototype by a student: pick a soil and follow the causes, through water, warmth and vigor, to the grapes it suits. Not official course material.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f3ef; --surface: #ffffff; --ink: #1d1c1a; --ink-2: #5d5a54; --line: #d9d5cc;
+  --accent: #8c1d40; --accent-soft: #f4e3e9;
+  --water: #24788a; --heat: #b5651d; --vigor: #4f7a28; --ph: #6b4fa0;
+  --fit3: #1d1c1a; --fit2: #8d887e; --fit1: #d9d5cc;
+  --src: #1f6b4a; --src-bg: #e3f1ea; --why: #7a5a12; --why-bg: #f6eedb;
+  --f-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Instrument Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark; --bg: #141412; --surface: #1d1c1a; --ink: #eceae4; --ink-2: #a8a49b; --line: #3a3833;
+    --accent: #e9708f; --accent-soft: #3a2029;
+    --water: #5cb7ca; --heat: #e8a05a; --vigor: #9ac46a; --ph: #b39ae6;
+    --fit3: #eceae4; --fit2: #8d887e; --fit1: #3a3833;
+    --src: #7fd1a8; --src-bg: #1b3328; --why: #e6c374; --why-bg: #3a301a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark; --bg: #141412; --surface: #1d1c1a; --ink: #eceae4; --ink-2: #a8a49b; --line: #3a3833;
+  --accent: #e9708f; --accent-soft: #3a2029;
+  --water: #5cb7ca; --heat: #e8a05a; --vigor: #9ac46a; --ph: #b39ae6;
+  --fit3: #eceae4; --fit2: #8d887e; --fit1: #3a3833;
+  --src: #7fd1a8; --src-bg: #1b3328; --why: #e6c374; --why-bg: #3a301a;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--f-body); }
+a { color: var(--accent); }
+.proto-bar { font: 500 12.5px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif; background: #1b1c21; color: #f3f4f6; padding: 7px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: space-between; align-items: center; }
+.proto-bar a { color: #f3f4f6; font-weight: 600; }
+main { max-width: 1080px; margin: 0 auto; padding: 28px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 20px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: 0 0 6px; }
+h1 { font-family: var(--f-display); font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.08; margin: 0 0 10px; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-family: var(--f-display); font-size: 1.35rem; line-height: 1.15; margin: 0 0 6px; }
+h3 { font-family: var(--f-display); font-size: 1.08rem; margin: 0 0 6px; }
+.lede { color: var(--ink-2); max-width: 66ch; margin: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
+.sub { color: var(--ink-2); font-size: .9rem; margin: 0; }
+.fine { color: var(--ink-2); font-size: .8rem; margin: 8px 0 0; }
+
+/* The rule of thumb */
+.rule { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.rule div { border-top: 3px solid var(--line); padding-top: 8px; }
+.rule div:nth-child(1) { border-color: var(--heat); }
+.rule div:nth-child(2) { border-color: var(--water); }
+.rule div:nth-child(3) { border-color: var(--fit2); }
+.rule b { display: block; font-family: var(--f-display); font-size: 1.05rem; }
+.rule span { color: var(--ink-2); font-size: .9rem; }
+@media (max-width: 680px) { .rule { grid-template-columns: minmax(0, 1fr); } }
+
+/* Pickers */
+.pickhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; }
+.modes { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.modes button { border: 0; border-radius: 0; background: var(--bg); min-height: 38px; padding: 6px 14px; font: 600 14px var(--f-body); color: var(--ink); cursor: pointer; }
+.modes button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.group { margin-top: 12px; }
+.group .lbl { font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); display: block; margin-bottom: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 500 14px var(--f-body); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; min-height: 36px; cursor: pointer; }
+.chip:hover { border-color: var(--ink-2); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.chip.place { border-style: dashed; }
+.chip .gdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Soil reading */
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.kind { font-family: var(--f-mono); font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: .05em; }
+.gist { color: var(--ink-2); margin: 2px 0 14px; }
+.meters { display: grid; gap: 9px; margin: 0 0 14px; }
+.meter { display: grid; grid-template-columns: 6.6rem minmax(0, 1fr) 6.4rem; gap: 10px; align-items: center; font-size: .88rem; }
+.meter .name { color: var(--ink-2); }
+.meter .bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.meter .bar i { height: 9px; border-radius: 2px; background: var(--line); }
+.meter.water .bar i.f { background: var(--water); }
+.meter.drain .bar i.f { background: var(--water); opacity: .65; }
+.meter.heat .bar i.f { background: var(--heat); }
+.meter.vigor .bar i.f { background: var(--vigor); }
+.meter.ph .bar i.f { background: var(--ph); }
+.meter .val { font-weight: 600; white-space: nowrap; }
+@media (max-width: 420px) { .meter { grid-template-columns: 5.6rem minmax(0, 1fr); } .meter .val { grid-column: 2; font-size: .8rem; margin-top: -6px; } }
+
+.chain { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: c; }
+.chain li { position: relative; padding: 0 0 14px 34px; counter-increment: c; }
+.chain li::before { content: counter(c); position: absolute; left: 0; top: 1px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font: 600 12px/22px var(--f-mono); text-align: center; }
+.chain li:not(:last-child)::after { content: ""; position: absolute; left: 10.5px; top: 26px; bottom: 4px; width: 1px; background: var(--line); }
+.chain b { font-weight: 600; }
+.k { display: block; font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 2px; }
+.ex { border-left: 3px solid var(--line); padding-left: 10px; margin: 12px 0 0; }
+.strength { display: flex; gap: 10px; align-items: flex-start; background: var(--bg); border-radius: 10px; padding: 10px 12px; margin-top: 14px; font-size: .92rem; }
+.strength .pill { flex: none; font: 600 11.5px var(--f-mono); text-transform: uppercase; letter-spacing: .05em; border-radius: 6px; padding: 3px 7px; background: var(--ink); color: var(--surface); }
+.strength .pill.moderate { background: var(--fit2); color: #fff; }
+.strength .pill.weak { background: var(--surface); color: var(--ink); border: 1px solid var(--ink-2); }
+.links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: .9rem; }
+
+/* Grape fits */
+.fits { display: grid; gap: 8px; margin-top: 10px; }
+.fit { display: grid; grid-template-columns: 9.5rem 3.2rem minmax(0, 1fr); gap: 4px 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+.fit:first-child { border-top: 0; }
+.fit .gname { font-weight: 600; }
+.fit .gname .gdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.dots { display: flex; gap: 4px; padding-top: 6px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--fit1); }
+.dots i.f { background: var(--fit3); }
+.fit .why { font-size: .93rem; }
+.tag { display: inline-block; font: 600 10.5px/1.6 var(--f-mono); text-transform: uppercase; letter-spacing: .05em; border-radius: 5px; padding: 0 6px; margin-right: 6px; vertical-align: 1px; }
+.tag.src { color: var(--src); background: var(--src-bg); }
+.tag.why { color: var(--why); background: var(--why-bg); }
+.fit .cite { font-size: .8rem; color: var(--ink-2); }
+@media (max-width: 560px) {
+  .fit { grid-template-columns: minmax(0, 1fr) auto; }
+  .fit .why { grid-column: 1 / -1; }
+}
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .82rem; color: var(--ink-2); margin-top: 6px; align-items: center; }
+.legend .dots { padding: 0; display: inline-flex; vertical-align: -1px; }
+
+/* Predict */
+.predict { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 4px; }
+.switch { display: inline-flex; gap: 8px; align-items: center; font-size: .9rem; cursor: pointer; }
+.switch input { width: 18px; height: 18px; accent-color: var(--accent); }
+.guessbox { background: var(--accent-soft); border-radius: 12px; padding: 14px; margin-top: 10px; }
+.guessbox p { margin: 0 0 8px; }
+.guessres { font-size: .93rem; margin-top: 10px; }
+button.go { font: 600 14px var(--f-body); background: var(--ink); color: var(--surface); border: 0; border-radius: 9px; padding: 8px 14px; min-height: 38px; cursor: pointer; margin-top: 10px; }
+
+/* Grape view */
+.needs { margin: 4px 0 12px; max-width: 70ch; }
+.rank { display: grid; gap: 0; }
+.rrow { display: grid; grid-template-columns: 11rem 3.2rem minmax(0, 1fr); gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--line); align-items: start; }
+.rrow:first-child { border-top: 0; }
+.rrow button.soilname { all: unset; cursor: pointer; font-weight: 600; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.rrow button.soilname:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 560px) { .rrow { grid-template-columns: minmax(0, 1fr) auto; } .rrow .why { grid-column: 1 / -1; } }
+
+/* Matrix */
+.mwrap { overflow-x: auto; margin-top: 10px; -webkit-overflow-scrolling: touch; }
+table.matrix { border-collapse: collapse; font-size: .85rem; min-width: 620px; width: 100%; }
+.matrix th, .matrix td { padding: 6px 6px; text-align: center; border-bottom: 1px solid var(--line); }
+.matrix th:first-child, .matrix td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); }
+.matrix thead th { font-weight: 600; font-size: .78rem; color: var(--ink-2); vertical-align: bottom; }
+.matrix td button { all: unset; cursor: pointer; display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; border-radius: 50%; }
+.matrix td button:focus-visible { outline: 2px solid var(--accent); }
+.matrix .c { display: inline-block; border-radius: 50%; }
+.matrix .c3 { width: 16px; height: 16px; background: var(--fit3); }
+.matrix .c2 { width: 11px; height: 11px; background: var(--fit2); }
+.matrix .c1 { width: 7px; height: 7px; background: var(--fit1); outline: 1px solid var(--fit2); }
+.matrix .s { position: relative; }
+.matrix .s::after { content: ""; position: absolute; right: -1px; top: -1px; width: 6px; height: 6px; border-radius: 50%; background: var(--src); border: 1px solid var(--surface); }
+.matrix tr.on td { background: var(--accent-soft); }
+.matrix tr.on td:first-child { background: var(--accent-soft); }
+
+/* Notes and sources */
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 760px) { .two { grid-template-columns: minmax(0, 1fr); } }
+.two p { margin: 0 0 10px; }
+ol.srcs { margin: 8px 0 0; padding-left: 1.4em; font-size: .86rem; color: var(--ink-2); display: grid; gap: 4px; }
+ol.srcs li { overflow-wrap: anywhere; }
+ol.srcs li.hl { color: var(--ink); background: var(--accent-soft); border-radius: 4px; }
+sup a { text-decoration: none; font-family: var(--f-mono); font-size: .72rem; }
+footer { font-size: 13px; color: var(--ink-2); border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+</head>
+<body>
+<div class="proto-bar" role="note"><span><b>Limited prototype</b>, a student's sketch, not official course material.</span><a href="../">All Capstone wine tools</a></div>
+<main>
+
+<header>
+  <p class="eyebrow">Capstone California Level 1 · Chapter 3 Soils to Chapter 4 Grapes</p>
+  <h1>Soil to grape</h1>
+  <p class="lede">The course has a lesson called "How Californian soil types dictate the grape variety," but no slide pairs a soil with a grape. This page fills that gap by cause: pick a soil, follow what it does to water, warmth and vigor, and see what that means for each of the course's seven grapes.</p>
+  <div class="rule" aria-label="The rule of thumb">
+    <div><b>Climate picks the shortlist</b><span>Heat and fog decide whether a grape can ripen at all. In a widely cited Bordeaux field study, climate outweighed soil on most measures.<sup><a href="#src-vl">1</a></sup></span></div>
+    <div><b>Soil tunes it, mostly through water</b><span>Soil acts mainly through how much water it gives the vine, and when. That sets vigor, berry size and how the fruit ripens.<sup><a href="#src-vl">1</a></sup><sup><a href="#src-mal">2</a></sup></span></div>
+    <div><b>Vines don't drink rocks</b><span>Roots can't absorb solid rock, so "limestone taste" isn't the rock itself. The soil works through water, warmth and nutrients.<sup><a href="#src-mal">2</a></sup></span></div>
+  </div>
+</header>
+
+<section class="card" aria-labelledby="pickTitle">
+  <div class="pickhead">
+    <h2 id="pickTitle">Start from</h2>
+    <div class="modes" role="group" aria-label="Start from a soil or a grape">
+      <button type="button" data-mode="soil" aria-pressed="true">A soil</button>
+      <button type="button" data-mode="grape" aria-pressed="false">A grape</button>
+    </div>
+  </div>
+  <div id="soilPick">
+    <div class="group"><span class="lbl">How it got there (the course's soil types)</span><div class="chips" id="c-origin"></div></div>
+    <div class="group"><span class="lbl">How fine it is (from the soil triangle)</span><div class="chips" id="c-texture"></div></div>
+    <div class="group"><span class="lbl">California places</span><div class="chips" id="c-place"></div></div>
+  </div>
+  <div id="grapePick" hidden>
+    <div class="group"><span class="lbl">The course's seven grapes</span><div class="chips" id="c-grape"></div></div>
+  </div>
+</section>
+
+<section class="bench" id="soilView" aria-live="polite">
+  <div class="card" id="soilCard"></div>
+  <div class="card" id="fitCard"></div>
+</section>
+
+<section class="card" id="grapeView" hidden aria-live="polite"></section>
+
+<section class="card" aria-labelledby="mxTitle">
+  <h2 id="mxTitle">All of it at once</h2>
+  <p class="sub">Every soil against every grape. Bigger, darker dots fit better. A green corner means a source names that grape on that soil; the rest is reasoned from the causes. Tap a dot to open it.</p>
+  <div class="mwrap"><table class="matrix" id="matrix"></table></div>
+</section>
+
+<section class="card two">
+  <div>
+    <h3>Where the course and the research differ</h3>
+    <p>The course says larger particles make warmer soil and that gravel is warmer than clay.<sup><a href="#src-course">3</a></sup> That's the textbook idea. A geologist who studies vineyards argues the measured difference between rock types is small, and probably matters only in cool places where grapes hang close to the ground.<sup><a href="#src-mal">2</a></sup> So treat the warmth meter here as the weakest of the five.</p>
+    <p>The course also says soil "dictates" variety. The field evidence says climate comes first and soil second, and that soil works through vine water status.<sup><a href="#src-vl">1</a></sup> "Dictates" is too strong; "tunes" is closer.</p>
+  </div>
+  <div>
+    <h3>How to read the fits</h3>
+    <p>Each fit assumes the climate already suits the grape. Pinot Noir on Temecula's granite gets a fair score because the granite is fine for it; Temecula's heat is the problem, and that's climate.</p>
+    <p><span class="tag src">Source</span>means a source on this page names that grape growing well on that soil or place. <span class="tag why">Reasoned</span>means the fit follows from the causes, not from a source. Grape traits such as thin or thick skins and early or late ripening are standard teaching, not taken from one source here.</p>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="srcTitle">
+  <h2 id="srcTitle">Sources</h2>
+  <p class="sub">Read December 4, 2026. Winery and grower pages describe their own land and are not neutral.</p>
+  <ol class="srcs" id="srcs"></ol>
+</section>
+
+<footer>Part of a set of <a href="../">limited prototypes</a> a student built while taking Capstone California Level 1. Related: <a href="../soil/">Soil texture triangle</a> · <a href="../grapes/">Grapes by cause</a>. Not official course material.</footer>
+</main>
+
+<script>
+const GRAPES = {
+  chard:  { name: 'Chardonnay', white: true,
+    needs: 'Buds early, so frost and cold spring soil matter more to it than texture does. Very adaptable. Soil mostly sets its vigor and crop size. The limestone pairing is famous (Burgundy, Chalone), but it thrives on many soils.' },
+  sb:     { name: 'Sauvignon Blanc', white: true,
+    needs: 'A vigorous grower. On rich, wet soil the canopy runs wild and shaded fruit tastes greener. Leaner, well-drained soil keeps canopy and crop in balance. Its link to any one soil is weak.' },
+  pinot:  { name: 'Pinot Noir', white: false,
+    needs: 'Thin skins, early ripening and tight clusters that rot easily. Above all it needs a cool climate. Given that, it likes soils that keep vigor and yields low and drain well, so berries stay small and clusters stay dry.' },
+  cab:    { name: 'Cabernet Sauvignon', white: false,
+    needs: 'Late ripening with thick skins. It needs heat, and a soil that slows the vine\'s growth by late summer so the energy goes to ripening fruit. Drainage and some warmth (gravel benches, volcanic hillsides) suit it; rich, wet soil gives big canopies and green flavors.' },
+  zin:    { name: 'Zinfandel', white: false,
+    needs: 'Ripens unevenly, with tight clusters that rot in wet conditions. Free-draining soil helps. Sandy soils also gave California its oldest own-rooted Zinfandel, because phylloxera can\'t spread through sand.' },
+  merlot: { name: 'Merlot', white: false,
+    needs: 'Ripens earlier than Cabernet, with thinner skins, so it can cope with cooler, water-holding clay where Cabernet struggles to ripen. Pomerol, in Bordeaux, is the classic clay example.' },
+  syrah:  { name: 'Syrah', white: false,
+    needs: 'Adaptable. Its homeland, the Northern Rhône, is largely granite, which is why "Syrah and granite" gets said. It does well on warm, well-drained granite, calcareous and clay sites alike.' }
+};
+const GORDER = ['chard','sb','pinot','cab','zin','merlot','syrah'];
+
+const SRC = {
+  vl:    ['van Leeuwen, Friant, Choné, Tregoat, Koundouras, Dubourdieu (2004). Influence of climate, soil, and cultivar on terroir. American Journal of Enology and Viticulture 55(3):207-217. UC Davis research summary', 'https://wine.ucdavis.edu/sites/g/files/dgvnsk2676/files/research-summaries/94%20%20terroir%20and%20climate%2C%20soil%2C%20variety.pdf'],
+  mal:   ['Alex Maltman, "On rocky ground: the science of soil and wine taste," Decanter (2018)', 'https://www.decanter.com/magazine/wine-terroir-soil-taste-405096/'],
+  course:['Capstone California Level 1, Chapter 3 (Soils) and Chapter 5 (Viticulture), course slides', null],
+  nvr:   ['Napa Valley Vintners, Rutherford AVA', 'https://napavintners.com/napa_valley/rutherford-ava'],
+  nvh:   ['Napa Valley Vintners, Howell Mountain AVA', 'https://www.napavintners.com/napa_valley/howell-mountain-ava'],
+  gv:    ['Green Valley of Russian River Valley winegrowers, "The Soil" (Paul Anamosa)', 'https://www.greenvalley-russianriver.com/soil/'],
+  lyn:   ['Lynmar Estate, "Goldridge vs. Sebastopol soil" (winery blog)', 'https://lynmarestate.com/blog-goldridge-vs-sebastopol-soil-russian-river-valley-wine/'],
+  gold:  ['USDA NRCS Official Series Description: Goldridge', 'https://soilseries.sc.egov.usda.gov/OSD_Docs/G/GOLDRIDGE.html'],
+  haire: ['USDA NRCS Official Series Description: Haire', 'https://soilseries.sc.egov.usda.gov/OSD_Docs/H/HAIRE.html'],
+  capc:  ['Capstone California study guide, Los Carneros', 'https://capstonecalifornia.com/study-guides/regions/north_coast/los_carneros'],
+  wf:    ['Wine Folly, "Love California Pinot? You gotta try this" (Sta. Rita Hills)', 'https://winefolly.com/deep-dive/california-pinot-noir-sta-rita-hills-ava/'],
+  kl:    ['K&L Wines, "Soil Talk: Sta. Rita Hills with Brandon Sparks-Gillis" (2019)', 'https://onthetrail.klwines.com/on-the-trail-blog/2019/9/24/soiltalkwithbrandonsparksgillis'],
+  lodi:  ['Lodi Winegrape Commission, "The Mokelumne River Viticultural Area, part 2: soil, roots, grape history"', 'https://www.lodiwine.com/blog/the-mokelumne-river-viticultural-area-part-2-soil-roots-grape-history'],
+  bed:   ['Bedrock Wine Co., vineyards (Pato and Evangelho, Contra Costa County)', 'https://bedrockwineco.com/vineyards'],
+  delhi: ['USDA NRCS Official Series Description: Delhi', 'https://soilseries.sc.egov.usda.gov/OSD_Docs/D/DELHI.html'],
+  tab:   ['Tablas Creek Vineyard, "Why calcareous soils matter for vineyards and wine grapes" (2020)', 'https://blog.tablascreek.com/2020/06/why-calcareous-soils-matter-for-vineyards-and-wine-grapes/'],
+  capp:  ['Capstone California study guide, Paso Robles', 'https://capstonecalifornia.com/study-guides/regions/central_coast/paso_robles'],
+  chal:  ['Chalone Vineyard, About Chalone', 'https://www.chalonevineyard.com/about/about-chalone/'],
+  capsb: ['Capstone California study guide, San Benito County local terroir (Chalone, Mt. Harlan)', 'https://capstonecalifornia.com/study-guides/regions/central_coast/san_benito_county/local_terroir'],
+  capt:  ['Capstone California study guide, Temecula Valley terroir', 'https://capstonecalifornia.com/study-guides/regions/southern_california/temecula_valley/terroir'],
+  tvwa:  ['Temecula Valley Winegrowers Association, geography and climate', 'https://www.temeculawines.org/about/geography-and-climate/'],
+  wiens: ['Wiens Cellars, "From the dirt up: what makes Temecula\'s soils so unique" (winery blog)', 'https://www.wienscellars.com/from-the-dirt-up-what-makes-temeculas-soils-so-unique/'],
+  wfr:   ['Wine Folly, "Northern Rhône wine region: the land of French Syrah"', 'https://winefolly.com/deep-dive/northern-rhone-wine-french-syrah/']
+};
+const SORDER = Object.keys(SRC);
+const snum = id => SORDER.indexOf(id) + 1;
+const cite = ids => ids.map(id => `<sup><a href="#src-${id}" data-src="${id}">${snum(id)}</a></sup>`).join('');
+
+// Meters, each 1 to 5: drain, hold (water held), warm (spring warmth), vigor, ph (1 acid to 5 alkaline)
+const MW = {
+  drain: ['Very slow','Slow','Moderate','Fast','Very fast'],
+  hold:  ['Very little','Little','Moderate','A lot','The most'],
+  warm:  ['Coldest','Cool','Middle','Warms fast','Warms fastest'],
+  vigor: ['Very low','Low','Moderate','High','Very high'],
+  ph:    ['Acid','Slightly acid','Near neutral','Slightly alkaline','Alkaline']
+};
+const MN = { drain: ['Drainage','drain'], hold: ['Water held','water'], warm: ['Spring warmth','heat'], vigor: ['Vine vigor','vigor'], ph: ['Soil pH','ph'] };
+
+// fit: [level 1-3, sourced?, reason, source ids]
+const SOILS = [
+  { id: 'alluvial', kind: 'origin', name: 'Alluvial',
+    gist: 'Carried and dropped by water: layers of gravel, sand, silt and clay on valley floors and fans.',
+    m: { drain: 4, hold: 3, warm: 3, vigor: 3, ph: 3 }, mnote: 'Varies a lot by layer.',
+    chain: [
+      ['Where it sorts', 'Fast water near the mountains drops gravel on fans and benches; slow water near the river drops silt and clay.'],
+      ['Water and warmth', 'The coarse upper fans drain and warm; the deep, fine valley floor holds water.'],
+      ['The vine', 'On the fans, vines slow down by late summer and set small berries. On the rich floor, they grow big canopies.'],
+      ['In the glass', 'Fan fruit gives concentrated, structured reds. Floor fruit tends to be larger in volume and lighter.']],
+    strength: ['moderate', '"Alluvial" says how a soil arrived, not what it is. A gravel fan and a silty floodplain are both alluvial and behave in opposite ways. Ask what it is made of.'],
+    ex: ['Napa\'s Rutherford Bench is a run of gravelly alluvial fans, famous for Cabernet Sauvignon.', ['nvr']],
+    tri: 'loam',
+    fit: {
+      cab: [3, true, 'Rutherford\'s gravelly alluvial fans are Napa Cabernet\'s best-known home: drainage stops growth in time for ripening.', ['nvr']],
+      sb: [2, true, 'Plentiful in Rutherford too, where the soil drains well enough to keep its vigor in check.', ['nvr']],
+      zin: [3, true, 'Lodi\'s Mokelumne River sands are river sediment from Sierra granite, under old-vine Zinfandel.', ['lodi']],
+      merlot: [2, false, 'Fine on the deeper, more water-holding parts of a fan or floor.'],
+      chard: [2, false, 'Adaptable; the cooler, finer parts of a valley floor suit it if the climate is cool.'],
+      pinot: [2, false, 'Works on the leaner, coarser layers; deep rich alluvium gives it too much vigor.'],
+      syrah: [2, false, 'Adaptable; does well where the fan drains.'] } },
+
+  { id: 'colluvial', kind: 'origin', name: 'Colluvial',
+    gist: 'Moved by gravity: broken rock and soil that slid or crept to the foot of a slope.',
+    m: { drain: 4, hold: 2, warm: 3, vigor: 2, ph: 3 },
+    chain: [
+      ['Where it sits', 'At the base of hills, a jumble of angular rock fragments mixed with finer soil.'],
+      ['Water and warmth', 'The stones open the soil, so water drains through and roots must go deep to find it.'],
+      ['The vine', 'Moderate to low vigor, with smaller crops than on the valley floor below.'],
+      ['In the glass', 'Leaner vines usually mean smaller berries and more concentrated fruit.']],
+    strength: ['weak', 'Colluvium is defined by how it moved, and it takes on the character of whatever hill it came from. No California pairing is sourced here yet.'],
+    ex: null, tri: 'loam',
+    fit: {
+      cab: [3, false, 'Drainage and low vigor are what late-ripening Cabernet wants.'],
+      zin: [2, false, 'Drainage helps its tight, rot-prone clusters.'],
+      syrah: [2, false, 'Adaptable; drained hillside soils suit it.'],
+      merlot: [2, false, 'Works; it doesn\'t need the leanest soil.'],
+      chard: [2, false, 'Adaptable; climate matters more.'],
+      pinot: [2, false, 'Low vigor helps, if the slope is cool enough.'],
+      sb: [2, false, 'Lean soil keeps its vigorous canopy in check.'] } },
+
+  { id: 'eolian', kind: 'origin', name: 'Eolian (wind-blown)',
+    gist: 'Sand reworked by wind: loose, deep and almost free of clay.',
+    m: { drain: 5, hold: 1, warm: 4, vigor: 1, ph: 3 },
+    chain: [
+      ['What it is', 'California\'s Delhi sands formed in wind-modified material from granite, with 0 to 5% clay.'],
+      ['Water', 'Water runs straight through, so the vine gets little to store.'],
+      ['The vine', 'Very low vigor and small crops; irrigation or deep roots decide whether it survives dry years.'],
+      ['A twist: phylloxera', 'The phylloxera louse can\'t spread through loose sand, so vines here can grow on their own roots for more than a century.']],
+    strength: ['strong', 'The sand-phylloxera link is one of the clearest soil effects on what grows where: it is why California\'s oldest vines survive in sand.'],
+    ex: ['Oakley, in Contra Costa County: own-rooted vines planted in the 1890s and 1905 on Delhi sands and deep beach sand.', ['bed', 'delhi']],
+    tri: 'sand',
+    fit: {
+      zin: [3, true, 'Century-old, own-rooted Zinfandel on Oakley\'s sands; drainage suits its rot-prone clusters.', ['bed']],
+      syrah: [2, false, 'Petite Sirah and Mourvèdre thrive here; Syrah\'s needs are similar.'],
+      cab: [2, false, 'Low vigor suits it, but sand holds so little water that the vine may need irrigation.'],
+      merlot: [2, false, 'Works with water; it prefers a soil that holds a little more.'],
+      chard: [2, false, 'Works; lean soil keeps yields modest.'],
+      pinot: [2, false, 'Low vigor helps, if the climate is cool, which in Oakley it isn\'t.'],
+      sb: [2, false, 'Lean soil tames its vigor.'] } },
+
+  { id: 'volcanic', kind: 'origin', name: 'Volcanic',
+    gist: 'Weathered lava, ash and tuff. The course notes it varies a lot.',
+    m: { drain: 4, hold: 2, warm: 3, vigor: 1, ph: 3 }, mnote: 'Ranges from loose ash to iron-rich red soil.',
+    chain: [
+      ['What it is', 'On Howell Mountain, soils run from rust-red and iron-rich to white compressed ash (tuff).'],
+      ['Water and nutrients', 'High drainage and low fertility there.'],
+      ['The vine', 'Small vines with small crops of small berries.'],
+      ['In the glass', 'Concentration and firm structure. In the course, Montelena credits volcanic soil for its estate Cabernet\'s rocky character.']],
+    strength: ['moderate', '"Volcanic" covers everything from loose ash to dense basalt. Howell Mountain\'s style also owes a lot to its height: it sits above the fog line.'],
+    ex: ['Howell Mountain, Napa: volcanic soils above the fog, planted to Cabernet, Merlot, Zinfandel, Chardonnay and Viognier.', ['nvh']],
+    tri: 'loam',
+    fit: {
+      cab: [3, true, 'Howell Mountain\'s signature; low fertility keeps berries small and tannic.', ['nvh', 'course']],
+      zin: [3, true, 'A Howell Mountain classic; drainage helps its uneven clusters.', ['nvh']],
+      merlot: [3, true, 'Grown on Howell Mountain.', ['nvh']],
+      chard: [2, true, 'Grown on Howell Mountain, though less known there.', ['nvh']],
+      syrah: [2, false, 'Drained, lean soils suit it.'],
+      sb: [2, false, 'Low fertility tames its vigor.'],
+      pinot: [2, false, 'The soil is fine; most volcanic sites in California are too warm.'] } },
+
+  { id: 'limestone', kind: 'origin', name: 'Limestone and calcareous',
+    gist: 'Built from the crushed shells and bones of sea creatures, so rich in calcium carbonate. Rare in California.',
+    m: { drain: 3, hold: 3, warm: 3, vigor: 2, ph: 5 },
+    chain: [
+      ['High pH', 'Calcareous soils run alkaline, pH 8.0 to 8.5 in the course and up to 8.5 at Paso Robles, where most California vineyards sit at 5.5 to 7.0.'],
+      ['Calcium crowds out potassium', 'High calcium displaces potassium in the soil, and less potassium in the grape means more acid at the same ripeness.'],
+      ['Water', 'Its structure holds moisture in dry spells but drains in heavy rain, without the cold, wet grip of clay.'],
+      ['In the glass', 'Fresher, higher-acid wines from grapes that are fully ripe.']],
+    strength: ['moderate', 'The pH-to-acidity chain is a real mechanism. The famous "Chardonnay and limestone" pairing is real in Burgundy, but Chardonnay also thrives on many other soils.'],
+    ex: ['Chalone and Mt. Harlan (Calera) grow Pinot Noir and Chardonnay on limestone; Paso Robles\' westside calcareous soils grow Rhône varieties.', ['chal', 'capsb', 'capp']],
+    tri: 'clay loam',
+    fit: {
+      chard: [3, true, 'Chalone and Calera, on California\'s rare limestone, as in Burgundy.', ['chal', 'capsb']],
+      pinot: [3, true, 'Chalone and Calera again; the soil helps keep its acid.', ['chal', 'capsb']],
+      syrah: [3, true, 'Paso Robles\' calcareous westside, where Rhône varieties have spread since the 1990s.', ['capp', 'tab']],
+      cab: [2, true, 'One of Paso Robles\' main grapes; acid retention helps in a hot place.', ['capp']],
+      zin: [2, true, 'Also a Paso Robles mainstay.', ['capp']],
+      merlot: [2, true, 'Grown in Paso Robles too.', ['capp']],
+      sb: [2, false, 'Acid retention suits a grape prized for freshness.'] } },
+
+  { id: 'dg', kind: 'origin', name: 'Decomposed granite',
+    gist: 'Granite crumbled in place into coarse, gritty sand. Temecula\'s main soil.',
+    m: { drain: 5, hold: 1, warm: 4, vigor: 2, ph: 3 },
+    chain: [
+      ['What it is', 'Granite weathers into coarse grains of quartz and feldspar, a sandy loam on Temecula\'s slopes.'],
+      ['Water', 'It drains easily, sometimes too well, so growers irrigate carefully.'],
+      ['The vine', 'Roots go deep for water; vigor stays in check, and berries stay small and concentrated.'],
+      ['In the glass', 'Ripe, concentrated fruit. Temecula\'s heat supplies ripeness; the granite keeps the vine from overgrowing.']],
+    strength: ['moderate', 'The drainage effect is solid. "Syrah loves granite" comes from the Northern Rhône, but Syrah does well on many soils.'],
+    ex: ['Temecula Valley: most vineyards sit at 1,000 to 1,500 feet on decomposed granite.', ['tvwa', 'capt']],
+    tri: 'sandy loam',
+    fit: {
+      syrah: [3, true, 'Grown across Temecula, and the Northern Rhône\'s granite is Syrah\'s benchmark home.', ['capt', 'wfr']],
+      cab: [3, true, 'Temecula\'s leading grape; drainage plus heat brings it fully ripe.', ['capt']],
+      zin: [3, true, 'Lodi\'s old-vine Zinfandel grows on sands from Sierra granite; Temecula grows it too.', ['lodi', 'capt']],
+      merlot: [2, true, 'Grown in Temecula; it would like a little more water than the granite holds.', ['capt']],
+      chard: [2, true, 'Grown in Temecula, often on its clay loam pockets rather than the granite.', ['capt', 'wiens']],
+      sb: [2, true, 'Grown in Temecula; lean soil tames its vigor.', ['capt']],
+      pinot: [2, false, 'The granite is fine for it; Temecula\'s warmth is the problem, and that\'s climate.'] } },
+
+  { id: 'diatom', kind: 'origin', name: 'Diatomaceous earth',
+    gist: 'Fossil shells of tiny algae (diatoms), mostly silica: a light, white, chalky-looking marine deposit.',
+    m: { drain: 3, hold: 3, warm: 2, vigor: 1, ph: 3 }, mnote: 'Holds water oddly: see step 2.',
+    chain: [
+      ['What it is', 'Sta. Rita Hills has some of the world\'s largest, purest deposits.'],
+      ['Water, oddly', 'It soaks up water until it is saturated, then lets it pass, and can hold water so tightly the roots can\'t get it.'],
+      ['The vine', 'Very low vigor: small vines, small clusters, tiny berries.'],
+      ['In the glass', 'Growers say it helps keep natural acid, though the cold climate is a major part of that.']],
+    strength: ['moderate', 'A grower there credits the soil for low vigor and fresh acid, but says the cool climate does much of the work.'],
+    ex: ['Sta. Rita Hills, Santa Barbara County: Pinot Noir and Chardonnay.', ['wf', 'kl']],
+    tri: 'silt loam',
+    fit: {
+      pinot: [3, true, 'Sta. Rita Hills\' signature; tiny berries give structure to a thin-skinned grape.', ['wf', 'kl']],
+      chard: [3, true, 'Grown on the same sites; acid stays bright.', ['kl']],
+      syrah: [2, false, 'Low vigor suits it; cool-climate Syrah is possible where it ripens.'],
+      sb: [2, false, 'Lean soil tames its vigor.'],
+      merlot: [2, false, 'The soil is workable; the cold climate there isn\'t.'],
+      cab: [2, false, 'The soil is workable; the cold climate there isn\'t.'],
+      zin: [2, false, 'The soil is workable; the cold climate there isn\'t.'] } },
+
+  { id: 'gravel', kind: 'texture', name: 'Gravelly',
+    gist: 'Pebbles and cobbles mixed into the soil. The texture triangle ignores anything over 2 mm, so gravel is a modifier, as in "gravelly loam."',
+    m: { drain: 5, hold: 1, warm: 5, vigor: 2, ph: 3 },
+    chain: [
+      ['Drainage', 'Stones make big pores, so water drains fast and the soil holds little.'],
+      ['Warmth', 'The course teaches that gravel warms faster than clay and reflects sun. Research says the difference is real but small.'],
+      ['The vine', 'Water runs short by late summer, so shoots stop growing and the vine turns to ripening fruit.'],
+      ['In the glass', 'Smaller berries, more skin per drop of juice, so more color and tannin.']],
+    strength: ['strong', 'For drainage, gravel is one of the clearest soil effects there is. Its warming effect is the part that\'s overstated.'],
+    ex: ['Rutherford Bench, Napa: deep gravelly benchland under Cabernet Sauvignon.', ['nvr']],
+    tri: 'loam',
+    fit: {
+      cab: [3, true, 'The classic: Rutherford\'s gravelly bench. Drainage stops growth in time for a late ripener.', ['nvr']],
+      sb: [2, true, 'Plentiful in Rutherford too.', ['nvr']],
+      merlot: [2, false, 'Works; it prefers a little more water than gravel holds.'],
+      zin: [2, false, 'Drainage helps its rot-prone clusters.'],
+      syrah: [2, false, 'Drains and warms, which it likes.'],
+      chard: [2, false, 'Adaptable; climate matters more.'],
+      pinot: [2, false, 'Drainage helps, if the climate is cool.'] } },
+
+  { id: 'sand', kind: 'texture', name: 'Sandy',
+    gist: 'Mostly sand grains (sand and loamy sand on the triangle).',
+    m: { drain: 5, hold: 1, warm: 4, vigor: 1, ph: 3 },
+    chain: [
+      ['Water and nutrients', 'Water runs straight through and carries nutrients with it.'],
+      ['The vine', 'Low vigor and naturally moderate yields; growers in Lodi say sand lowers juice pH, keeping more acid.'],
+      ['Phylloxera', 'The louse can\'t spread in sand, so thousands of acres of Lodi\'s old vines still grow on their own roots.'],
+      ['In the glass', 'Supple, polished reds from old vines, by the growers\' account.']],
+    strength: ['strong', 'Through phylloxera, sand shaped which old vines survived, and so which grapes California still has from the 1800s.'],
+    ex: ['Lodi\'s Mokelumne River: Tokay and Acampo sandy soils under own-rooted Zinfandel and Carignan.', ['lodi']],
+    tri: 'sand',
+    fit: {
+      zin: [3, true, 'Lodi\'s own-rooted old-vine Zinfandel, on sand that drains and stops phylloxera.', ['lodi', 'bed']],
+      syrah: [2, false, 'Adaptable; lean soil suits it.'],
+      cab: [2, false, 'Low vigor suits it, with enough water.'],
+      merlot: [2, false, 'Works, though it prefers more water held.'],
+      chard: [2, false, 'Works; climate matters more.'],
+      pinot: [2, false, 'Low vigor helps in a cool climate.'],
+      sb: [2, false, 'Lean soil tames its vigor.'] } },
+
+  { id: 'sandyloam', kind: 'texture', name: 'Sandy loam',
+    gist: 'Mostly sand, with enough silt and clay to hold some water.',
+    m: { drain: 4, hold: 2, warm: 4, vigor: 2, ph: 3 },
+    chain: [
+      ['Water', 'Drains after rain but keeps some water into summer.'],
+      ['Nutrients', 'Not very fertile, so vigor starts low and growers can add water or nutrients as needed.'],
+      ['The vine', 'A balanced, moderate canopy, with energy going to fruit rather than leaves.'],
+      ['In the glass', 'Depends on climate. In cool Russian River, elegant Pinot and Chardonnay; in warm Temecula, ripe reds.']],
+    strength: ['moderate', 'Sandy loam is easy vineyard ground under very different wines. The climate, not the sandy loam, decides which.'],
+    ex: ['Goldridge fine sandy loam covers about 60% of Green Valley in the Russian River Valley, prized for Pinot Noir and Chardonnay.', ['gv', 'lyn', 'gold']],
+    tri: 'sandy loam',
+    fit: {
+      pinot: [3, true, 'Goldridge in the Russian River Valley: drains well and keeps vigor low.', ['gv', 'lyn']],
+      chard: [3, true, 'The other Goldridge grape.', ['lyn']],
+      zin: [3, true, 'Lodi\'s Tokay series is a sandy loam under old-vine Zinfandel.', ['lodi']],
+      syrah: [2, true, 'Temecula\'s sandy loam slopes grow it.', ['capt']],
+      cab: [2, true, 'Temecula\'s sandy loam slopes grow it.', ['capt']],
+      merlot: [2, true, 'Grown on Temecula\'s slopes.', ['capt']],
+      sb: [2, true, 'Grown on Temecula\'s slopes; lean soil tames its vigor.', ['capt']] } },
+
+  { id: 'loam', kind: 'texture', name: 'Loam',
+    gist: 'An even mix of sand, silt and clay (loam and silt loam on the triangle).',
+    m: { drain: 3, hold: 3, warm: 3, vigor: 4, ph: 3 },
+    chain: [
+      ['Water and nutrients', 'Holds both well and still drains. A farmer\'s favorite.'],
+      ['The vine', 'Vigorous: big canopies, bigger berries, larger crops.'],
+      ['Management', 'Growers rein it in with cover crops, canopy work or low-vigor rootstocks.'],
+      ['In the glass', 'Left alone, lighter, more diluted wine; shaded fruit can taste greener.']],
+    strength: ['moderate', 'The vigor effect is real. Whether it hurts depends on management and how deep the soil goes.'],
+    ex: null, tri: 'loam',
+    fit: {
+      merlot: [2, false, 'Copes with fertile ground, but still needs its crop managed.'],
+      chard: [2, false, 'Adaptable; watch yields.'],
+      syrah: [2, false, 'Adaptable; watch vigor.'],
+      zin: [2, false, 'Large crops ripen unevenly; needs crop control.'],
+      cab: [2, false, 'Can get green and leafy unless vigor is controlled.'],
+      pinot: [1, false, 'Vigor fights its need for small crops and dry clusters.'],
+      sb: [1, false, 'An already vigorous grape on fertile soil: big, shady canopies and grassy fruit.'] } },
+
+  { id: 'clayloam', kind: 'texture', name: 'Clay loam',
+    gist: 'Roughly a third clay. Holds water, drains slowly, warms slowly.',
+    m: { drain: 2, hold: 4, warm: 2, vigor: 3, ph: 3 }, mnote: 'Vigor flips with depth.',
+    chain: [
+      ['Water', 'Holds water well and stays cool in spring, which can delay budbreak.'],
+      ['Depth flips it', 'Deep clay loam fuels vigor. Shallow clay loam over dense clay leaves little root room, so vigor drops.'],
+      ['The vine', 'In Carneros, soils only about 30 inches deep, plus wind, stress the vines and keep yields low.'],
+      ['In the glass', 'Low yields in a cool place: concentrated Pinot and Chardonnay.']],
+    strength: ['moderate', 'Depth matters as much as texture here. And Carneros grows Pinot largely because of the bay\'s fog and wind.'],
+    ex: ['Los Carneros: thin Haire-Coombs clay soils, dense clay 24 to 36 inches down.', ['capc', 'haire']],
+    tri: 'clay loam',
+    fit: {
+      pinot: [3, true, 'Carneros: shallow clay keeps yields low; the bay keeps it cool.', ['capc']],
+      chard: [3, true, 'Carneros\' other main grape.', ['capc']],
+      merlot: [3, true, 'Carneros is known for elegant, cool-climate Merlot, on soil that holds water.', ['capc']],
+      syrah: [2, true, 'Increasingly grown in Carneros.', ['capc']],
+      sb: [2, false, 'Works where shallow soil keeps its vigor down.'],
+      cab: [1, false, 'Cool, wet soil slows a grape that already ripens late.'],
+      zin: [1, false, 'Water-holding soil swells its tight clusters and invites rot.'] } },
+
+  { id: 'clay', kind: 'texture', name: 'Clay',
+    gist: 'At least 40% clay. Holds the most water and nutrients; slow to drain and to warm.',
+    m: { drain: 1, hold: 5, warm: 1, vigor: 4, ph: 3 },
+    chain: [
+      ['Water', 'Holds the most water of any texture, though it grips some too tightly for roots.'],
+      ['Warmth', 'Stays cold and wet in spring, delaying budbreak and early growth.'],
+      ['The vine', 'Stored water can carry dry-farmed vines through summer, but deep wet clay pushes vigor and bigger berries.'],
+      ['In the glass', 'Plush, rounder wines from grapes that can ripen without much heat.']],
+    strength: ['moderate', 'Water storage is a strong effect. The Merlot-clay pairing comes from Bordeaux\'s Pomerol rather than California.'],
+    ex: ['Outside California, Merlot on the clays of Pomerol is the classic example.', []],
+    tri: 'clay',
+    fit: {
+      merlot: [3, false, 'Ripens earlier than Cabernet, so it copes with cool, water-holding clay (Pomerol).'],
+      chard: [2, false, 'Adaptable; watch spring frost on cold soil.'],
+      pinot: [2, false, 'Can work on shallow clay; deep clay gives too much vigor.'],
+      syrah: [2, false, 'Adaptable.'],
+      sb: [2, false, 'Grows, but rich wet soil pushes its vigor.'],
+      cab: [1, false, 'Cold, wet clay slows a late ripener; it may not get ripe.'],
+      zin: [1, false, 'Wet soil and tight clusters mean rot.'] } }
+];
+
+const PLACES = [
+  ['Rutherford Bench', 'gravel'], ['Howell Mountain', 'volcanic'], ['Russian River (Goldridge)', 'sandyloam'],
+  ['Los Carneros', 'clayloam'], ['Sta. Rita Hills', 'diatom'], ['Lodi', 'sand'], ['Oakley', 'eolian'],
+  ['Paso Robles westside', 'limestone'], ['Chalone', 'limestone'], ['Temecula Valley', 'dg']
+];
+const PLACE_NOTE = {
+  'Temecula Valley': 'Temecula is mostly decomposed granite, with clay loam and silt pockets where some growers put Chardonnay, Montepulciano and Syrah. Its warmth, cut by ocean air through the Santa Margarita and Rainbow gaps, does more than the granite to decide what grows.',
+  'Paso Robles westside': 'Linne Calodo, a shallow, rocky calcareous soil with pH as high as 8.5, is one of the westside soils.',
+  'Chalone': 'One of the few California sites on limestone, the same kind of soil as in Burgundy.'
+};
+const PLACE_SRC = { 'Temecula Valley': ['wiens', 'capt'], 'Paso Robles westside': ['capp'], 'Chalone': ['chal'] };
+
+const $ = id => document.getElementById(id);
+const byId = Object.fromEntries(SOILS.map(s => [s.id, s]));
+const gdot = g => `<span class="gdot" style="background:${GRAPES[g].white ? '#e3c45a' : '#7c0e28'}"></span>`;
+const dots = n => `<span class="dots" aria-label="${['','Uphill','Works','Strong fit'][n]}">${[1,2,3].map(k => `<i class="${k <= n ? 'f' : ''}"></i>`).join('')}</span>`;
+const FITWORD = ['', 'Uphill', 'Works', 'Strong fit'];
+
+let state = { mode: 'soil', soil: 'dg', place: 'Temecula Valley', grape: 'syrah', predict: false, guessed: {} };
+
+function chip(label, attrs, pressed, extra = '') {
+  return `<button type="button" class="chip ${extra}" ${attrs} aria-pressed="${pressed}">${label}</button>`;
+}
+function renderPickers() {
+  $('c-origin').innerHTML = SOILS.filter(s => s.kind === 'origin').map(s => chip(s.name, `data-soil="${s.id}"`, !state.place && state.soil === s.id)).join('');
+  $('c-texture').innerHTML = SOILS.filter(s => s.kind === 'texture').map(s => chip(s.name, `data-soil="${s.id}"`, !state.place && state.soil === s.id)).join('');
+  $('c-place').innerHTML = PLACES.map(([n, id]) => chip(n, `data-place="${n}" data-soil="${id}"`, state.place === n, 'place')).join('');
+  $('c-grape').innerHTML = GORDER.map(g => chip(gdot(g) + GRAPES[g].name, `data-grape="${g}"`, state.grape === g)).join('');
+  document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === state.mode));
+  $('soilPick').hidden = state.mode !== 'soil';
+  $('grapePick').hidden = state.mode !== 'grape';
+  $('soilView').hidden = state.mode !== 'soil';
+  $('grapeView').hidden = state.mode !== 'grape';
+}
+
+function meter(k, v) {
+  const [n, cls] = MN[k];
+  return `<div class="meter ${cls}"><span class="name">${n}</span><span class="bar" aria-hidden="true">${[1,2,3,4,5].map(i => `<i class="${i <= v ? 'f' : ''}"></i>`).join('')}</span><span class="val">${MW[k][v - 1]}</span></div>`;
+}
+
+function renderSoil() {
+  const s = byId[state.soil];
+  const placeNote = state.place && PLACE_NOTE[state.place] ? `<p class="ex"><span class="k">${state.place}</span>${PLACE_NOTE[state.place]}${cite(PLACE_SRC[state.place] || [])}</p>` : '';
+  const triLink = `../soil/#${encodeURIComponent(s.tri)}`;
+  $('soilCard').innerHTML = `
+    <span class="kind">${s.kind === 'origin' ? 'Soil type, by origin' : 'Soil texture'}</span>
+    <h2>${state.place ? state.place + ': ' + s.name.toLowerCase() : s.name}</h2>
+    <p class="gist">${s.gist}</p>
+    <div class="meters">${['drain','hold','warm','vigor','ph'].map(k => meter(k, s.m[k])).join('')}</div>
+    ${s.mnote ? `<p class="fine" style="margin-top:-6px">${s.mnote}</p>` : ''}
+    <span class="k" style="margin-top:12px">The chain of causes</span>
+    <ol class="chain">${s.chain.map(([h, t]) => `<li><b>${h}.</b> ${t}</li>`).join('')}</ol>
+    ${s.ex ? `<p class="ex"><span class="k">Where you see it</span>${s.ex[0]}${cite(s.ex[1])}</p>` : ''}
+    ${placeNote}
+    <div class="strength"><span class="pill ${s.strength[0]}">${s.strength[0]} link</span><span>${s.strength[1]}</span></div>
+    <div class="links"><a href="${triLink}">See ${s.tri} on the soil triangle</a><a href="../grapes/">Grapes by cause</a></div>`;
+  renderFits();
+}
+
+function fitRows(s) {
+  const order = GORDER.slice().sort((a, b) => s.fit[b][0] - s.fit[a][0] || GORDER.indexOf(a) - GORDER.indexOf(b));
+  return order.map(g => {
+    const [lvl, src, why, ids] = s.fit[g];
+    return `<div class="fit"><span class="gname">${gdot(g)}${GRAPES[g].name}</span>${dots(lvl)}
+      <span class="why"><span class="tag ${src ? 'src' : 'why'}">${src ? 'Source' : 'Reasoned'}</span>${why}${src ? cite(ids) : ''}</span></div>`;
+  }).join('');
+}
+
+function renderFits() {
+  const s = byId[state.soil];
+  const guess = state.guessed[s.id];
+  const head = `<h2>Which grapes suit it</h2>
+    <p class="sub">Assuming the climate already suits each grape.</p>
+    <div class="predict"><label class="switch"><input type="checkbox" id="predictToggle" ${state.predict ? 'checked' : ''}> Predict before you look</label></div>`;
+  if (state.predict && !guess) {
+    $('fitCard').innerHTML = head + `<div class="guessbox"><p>From the meters and the chain, which grapes would you plant here? Pick up to three.</p>
+      <div class="chips" id="guessChips">${GORDER.map(g => chip(gdot(g) + GRAPES[g].name, `data-guess="${g}"`, false)).join('')}</div>
+      <button type="button" class="go" id="reveal">Show the fits</button></div>`;
+    return;
+  }
+  let res = '';
+  if (state.predict && guess) {
+    const top = GORDER.filter(g => s.fit[g][0] === 3);
+    const hit = guess.filter(g => top.includes(g));
+    const miss = top.filter(g => !guess.includes(g));
+    res = `<div class="guessbox guessres"><b>You picked:</b> ${guess.length ? guess.map(g => GRAPES[g].name).join(', ') : 'nothing'}. `
+      + (hit.length ? `${hit.map(g => GRAPES[g].name).join(' and ')} ${hit.length > 1 ? 'are strong fits' : 'is a strong fit'}. ` : '')
+      + (miss.length ? `Also strong here: ${miss.map(g => GRAPES[g].name).join(', ')}. ` : '')
+      + `Read the reasons below to see which causes you weighed.</div>`;
+  }
+  $('fitCard').innerHTML = head + res + `<div class="fits">${fitRows(s)}</div>
+    <div class="legend"><span>${dots(3)} Strong fit</span><span>${dots(2)} Works</span><span>${dots(1)} Uphill</span></div>`;
+}
+
+function renderGrape() {
+  const g = state.grape, G = GRAPES[g];
+  const rows = SOILS.slice().sort((a, b) => b.fit[g][0] - a.fit[g][0] || (b.fit[g][1] - a.fit[g][1]));
+  $('grapeView').innerHTML = `<span class="kind">Grape</span><h2>${gdot(g)}${G.name}</h2>
+    <p class="needs"><span class="k">What it needs from a soil</span>${G.needs}</p>
+    <div class="rank">${rows.map(s => {
+      const [lvl, src, why, ids] = s.fit[g];
+      return `<div class="rrow"><button type="button" class="soilname" data-open="${s.id}">${s.name}</button>${dots(lvl)}
+        <span class="why"><span class="tag ${src ? 'src' : 'why'}">${src ? 'Source' : 'Reasoned'}</span>${why}${src ? cite(ids) : ''}</span></div>`;
+    }).join('')}</div>
+    <div class="legend"><span>${dots(3)} Strong fit</span><span>${dots(2)} Works</span><span>${dots(1)} Uphill</span><span>Tap a soil to follow its causes.</span></div>`;
+}
+
+function renderMatrix() {
+  $('matrix').innerHTML = `<thead><tr><th scope="col">Soil</th>${GORDER.map(g => `<th scope="col">${GRAPES[g].name.replace(' ', '<br>')}</th>`).join('')}</tr></thead>
+    <tbody>${SOILS.map(s => `<tr class="${state.mode === 'soil' && state.soil === s.id ? 'on' : ''}"><td>${s.name}</td>${GORDER.map(g => {
+      const [lvl, src] = s.fit[g];
+      return `<td><button type="button" data-cell="${s.id}|${g}" aria-label="${s.name}, ${GRAPES[g].name}: ${FITWORD[lvl]}${src ? ', named by a source' : ', reasoned'}"><span class="c c${lvl} ${src ? 's' : ''}"></span></button></td>`;
+    }).join('')}</tr>`).join('')}</tbody>`;
+}
+
+function renderSources() {
+  $('srcs').innerHTML = SORDER.map(id => {
+    const [t, u] = SRC[id];
+    return `<li id="src-${id}">${u ? `<a href="${u}" rel="noopener">${t}</a>` : t}</li>`;
+  }).join('');
+}
+
+function render() {
+  renderPickers();
+  if (state.mode === 'soil') renderSoil(); else renderGrape();
+  renderMatrix();
+}
+
+function setHash() {
+  const h = state.mode === 'grape' ? 'grape-' + state.grape : (state.place ? 'place-' + PLACES.findIndex(p => p[0] === state.place) : state.soil);
+  try { history.replaceState(null, '', '#' + h); } catch (e) {}
+}
+function fromHash() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!h) return;
+  if (h.startsWith('grape-') && GRAPES[h.slice(6)]) { state.mode = 'grape'; state.grape = h.slice(6); return; }
+  if (h.startsWith('place-') && PLACES[+h.slice(6)]) { const p = PLACES[+h.slice(6)]; state.mode = 'soil'; state.place = p[0]; state.soil = p[1]; return; }
+  if (byId[h]) { state.mode = 'soil'; state.soil = h; state.place = null; return; }
+  // Texture classes from the soil triangle
+  const TRI = { 'sand': 'sand', 'loamy sand': 'sand', 'sandy loam': 'sandyloam', 'loam': 'loam', 'silt loam': 'loam', 'silt': 'loam',
+    'sandy clay loam': 'clayloam', 'clay loam': 'clayloam', 'silty clay loam': 'clayloam', 'sandy clay': 'clay', 'silty clay': 'clay', 'clay': 'clay' };
+  if (TRI[h]) { state.mode = 'soil'; state.soil = TRI[h]; state.place = null; }
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, a[data-src]');
+  if (!t) return;
+  if (t.dataset.src) {
+    document.querySelectorAll('ol.srcs li.hl').forEach(li => li.classList.remove('hl'));
+    const li = document.getElementById('src-' + t.dataset.src); if (li) li.classList.add('hl');
+    return;
+  }
+  if (t.dataset.mode) { state.mode = t.dataset.mode; render(); setHash(); return; }
+  if (t.dataset.guess) {
+    const on = t.getAttribute('aria-pressed') !== 'true';
+    const picked = document.querySelectorAll('#guessChips [aria-pressed="true"]').length;
+    if (on && picked >= 3) return;
+    t.setAttribute('aria-pressed', on); return;
+  }
+  if (t.id === 'reveal') {
+    state.guessed[state.soil] = [...document.querySelectorAll('#guessChips [aria-pressed="true"]')].map(b => b.dataset.guess);
+    renderFits(); return;
+  }
+  if (t.dataset.place) { state.place = t.dataset.place; state.soil = t.dataset.soil; render(); setHash(); return; }
+  if (t.dataset.soil) { state.place = null; state.soil = t.dataset.soil; render(); setHash(); return; }
+  if (t.dataset.grape) { state.grape = t.dataset.grape; render(); setHash(); return; }
+  if (t.dataset.open) { state.mode = 'soil'; state.place = null; state.soil = t.dataset.open; render(); setHash(); $('soilView').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (t.dataset.cell) {
+    const [sid, g] = t.dataset.cell.split('|');
+    state.mode = 'soil'; state.place = null; state.soil = sid; state.grape = g; render(); setHash();
+    $('soilView').scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
+  }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'predictToggle') { state.predict = e.target.checked; renderFits(); }
+});
+window.addEventListener('hashchange', () => { fromHash(); render(); });
+
+fromHash();
+renderSources();
+render();
+</script>
+</body>
+</html>
