@@ -62,6 +62,7 @@ button.primary { background: var(--accent); color: #fff; border-color: var(--acc
 @media (max-width: 920px) { .stage { grid-template-columns: 1fr; } }
 .mapbox { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #6f9dbd; height: min(68vh, 640px); min-height: 340px; }
 #map { position: absolute; inset: 0; }
+#map.nogl { display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #fff; font-size: 15px; line-height: 1.5; }
 #map canvas { transition: filter .6s ease; }
 .overlay { position: absolute; left: 10px; top: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
 .chip { pointer-events: auto; font-size: 12.5px; font-weight: 600; background: rgba(20,28,36,.78); color: #f2f5f8; border-radius: 999px; padding: 5px 11px; border: 0; min-height: 0; }
@@ -494,7 +495,20 @@ const state = {
 };
 
 /* ---------------- Map ---------------- */
-const map = new maplibregl.Map({
+// Without WebGL the 3D map can't draw. Keep the rest of the page working: a do-nothing
+// stand-in takes the map's place, and the map box explains what's missing.
+function noMap() {
+  const box = document.createElement("div");
+  const stub = new Proxy({}, { get: (_, k) => {
+    if (k === "getLayer" || k === "getSource") return () => undefined;
+    if (k === "getCanvas" || k === "getCanvasContainer") return () => box;
+    if (k === "once") return (ev, cb) => { if (ev === "load" && cb) cb(); return stub; };
+    return () => stub;
+  } });
+  return stub;
+}
+let hasMap = true;
+const mapOpts = {
   container: "map",
   style: {
     version: 8,
@@ -519,7 +533,15 @@ const map = new maplibregl.Map({
   center: REGIONS[state.region].view.center, zoom: REGIONS[state.region].view.zoom,
   pitch: REGIONS[state.region].view.pitch, bearing: REGIONS[state.region].view.bearing,
   maxPitch: 80, attributionControl: { compact: true, customAttribution: '<a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> · NWS' }
-});
+};
+let map;
+try { map = new maplibregl.Map(mapOpts); }
+catch (e) {
+  hasMap = false; map = noMap();
+  const m = document.getElementById("map");
+  m.className = "nogl";
+  m.textContent = "This browser can't draw the 3D map (it needs WebGL, which is turned off or missing here). The weather, charts and table below still work. Try another browser or device for the flyover.";
+}
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
 const mapReady = new Promise((r) => map.once("load", r));
 // Start with the credits folded into the (i) button so they don't cover the map on phones.
@@ -800,6 +822,7 @@ function sunAltitude(dateStr, hour, utcOffsetSec, lat, lon) {
 function clearMarkers() { markers.forEach((m) => m.remove()); markers = []; }
 function addMarkers(R) {
   clearMarkers();
+  if (!hasMap) return;
   for (const l of R.labels) {
     const el = document.createElement("div"); el.className = "gaplabel" + (l.kind === "water" ? " water" : ""); el.textContent = l.name;
     markers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([l.lon, l.lat]).addTo(map));
@@ -814,6 +837,7 @@ function addMarkers(R) {
   }
 }
 function addObsMarkers() {
+  if (!hasMap) return;
   for (const s of state.obs) {
     if (!s.ok) continue;
     const el = document.createElement("div"); el.className = "pt airport";
