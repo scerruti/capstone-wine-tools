@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>USDA Soil Texture Triangle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+</head>
+<body>
+<style>.proto-bar{font:500 12.5px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;background:#1b1c21;color:#f3f4f6;padding:7px max(16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;align-items:center}.proto-bar a{color:#f3f4f6;font-weight:600}</style>
+<div class="proto-bar" role="note"><span><b>Limited prototype</b>, a student's sketch, not official course material.</span><a href="../">All Capstone wine tools</a></div>
+
+
+<style>
+/* Layout: a field-lab bench. Triangle on the left as the instrument, controls and the reading on the right; stacks on phones. Each axis owns one color everywhere it appears. */
+:root {
+  --bg: #f3f5f2;
+  --surface: #ffffff;
+  --ink: #1b2220;
+  --muted: #5b6662;
+  --line: #d3d9d5;
+  --sand: #a86d12;
+  --silt: #24788a;
+  --clay: #b0365a;
+  --badge-ink: #ffffff;
+  --region-op: 0.2;
+  --region-on: 0.5;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111614; --surface: #1a201e; --ink: #e6ebe8; --muted: #9ba6a1; --line: #323b37;
+    --sand: #e2a84c; --silt: #5cb7ca; --clay: #ec7896; --badge-ink: #111614;
+    --region-op: 0.24; --region-on: 0.55; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111614; --surface: #1a201e; --ink: #e6ebe8; --muted: #9ba6a1; --line: #323b37;
+  --sand: #e2a84c; --silt: #5cb7ca; --clay: #ec7896; --badge-ink: #111614;
+  --region-op: 0.24; --region-on: 0.55; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+}
+.wrap {
+  max-width: 1120px; margin: 0 auto;
+  padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px;
+}
+header h1 {
+  font-family: var(--font-display); font-weight: 700; font-size: clamp(1.6rem, 4vw, 2.3rem);
+  line-height: 1.1; margin: 0 0 6px; text-wrap: balance; letter-spacing: -0.01em;
+}
+header p { margin: 0; color: var(--muted); max-width: 62ch; }
+.bench { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+.tri-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 4px; }
+.tri-head .now { font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; text-transform: capitalize; }
+.mix { font-family: var(--font-data); font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mix b { font-weight: 600; }
+.mix .s { color: var(--sand); } .mix .i { color: var(--silt); } .mix .c { color: var(--clay); }
+svg#tri { width: 100%; height: auto; display: block; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.hint { font-size: 0.82rem; color: var(--muted); margin: 6px 0 0; }
+
+/* SVG styling, all from tokens */
+.region { stroke: var(--surface); stroke-width: 1.6; fill-opacity: var(--region-op); transition: fill-opacity .15s; }
+.region.on { fill-opacity: var(--region-on); }
+.edge { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.grid line { stroke-width: 0.8; opacity: 0.4; transition: opacity .15s; }
+.grid.sand line { stroke: var(--sand); } .grid.silt line { stroke: var(--silt); } .grid.clay line { stroke: var(--clay); }
+svg[data-focus] .grid line { opacity: 0.1; }
+svg[data-focus="sand"] .grid.sand line, svg[data-focus="silt"] .grid.silt line, svg[data-focus="clay"] .grid.clay line { opacity: 0.85; stroke-width: 1.1; }
+.tick { stroke-width: 1.4; }
+.tick.sand { stroke: var(--sand); } .tick.silt { stroke: var(--silt); } .tick.clay { stroke: var(--clay); }
+.ticklab { font-family: var(--font-data); font-size: 12px; font-weight: 500; }
+.ticklab.sand { fill: var(--sand); } .ticklab.silt { fill: var(--silt); } .ticklab.clay { fill: var(--clay); }
+.axis { font-family: var(--font-body); font-weight: 600; font-size: 15px; letter-spacing: 0.02em; }
+.axis.sand { fill: var(--sand); } .axis.silt { fill: var(--silt); } .axis.clay { fill: var(--clay); }
+.corner { font-family: var(--font-body); font-size: 12px; fill: var(--muted); }
+.lab { font-family: var(--font-body); font-size: 12.5px; fill: var(--ink); opacity: 0.72; pointer-events: none; }
+.lab.sm { font-size: 10px; }
+.lab.on { font-weight: 700; opacity: 1; }
+.read { stroke-width: 2.4; stroke-dasharray: 6 4; stroke-linecap: round; }
+.read.sand { stroke: var(--sand); } .read.silt { stroke: var(--silt); } .read.clay { stroke: var(--clay); }
+.badge rect { rx: 7; }
+.badge.sand rect { fill: var(--sand); } .badge.silt rect { fill: var(--silt); } .badge.clay rect { fill: var(--clay); }
+.badge text { font-family: var(--font-data); font-weight: 600; font-size: 13px; fill: var(--badge-ink); }
+.dot-halo { fill: var(--ink); opacity: 0.14; }
+.dot { fill: var(--surface); stroke: var(--ink); stroke-width: 3; }
+
+/* Controls */
+.panel { display: grid; gap: 16px; }
+.sliders { display: grid; gap: 12px; }
+.srow { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr) 3.2rem; align-items: center; gap: 10px; }
+.srow label { font-weight: 600; }
+.srow.sand label, .srow.sand output { color: var(--sand); }
+.srow.silt label, .srow.silt output { color: var(--silt); }
+.srow.clay label, .srow.clay output { color: var(--clay); }
+.srow output { font-family: var(--font-data); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; min-width: 0; height: 28px; margin: 0; }
+.srow.sand input { accent-color: var(--sand); } .srow.silt input { accent-color: var(--silt); } .srow.clay input { accent-color: var(--clay); }
+.sub { font-size: 0.82rem; color: var(--muted); margin: 0; }
+.tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+select, input[type=number], button {
+  font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 9px; padding: 7px 10px; min-height: 38px;
+}
+button { cursor: pointer; font-weight: 600; }
+button:hover { border-color: var(--muted); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+details { border-top: 1px solid var(--line); padding-top: 12px; }
+summary { cursor: pointer; font-weight: 600; }
+.lab-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.lab-form label { display: grid; gap: 3px; font-size: 0.85rem; font-weight: 600; }
+.lab-form label.sand { color: var(--sand); } .lab-form label.silt { color: var(--silt); } .lab-form label.clay { color: var(--clay); }
+.lab-form input { width: 100%; min-width: 0; font-family: var(--font-data); }
+.lab-form .go { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.lab-form .msg { font-size: 0.82rem; color: var(--muted); }
+
+/* Reading */
+.reading h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; margin: 0; text-transform: capitalize; }
+.reading .gist { margin: 2px 0 12px; color: var(--muted); }
+.meters { display: grid; gap: 8px; margin-bottom: 12px; }
+.meter { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 0.88rem; }
+.meter .name { color: var(--muted); }
+.meter .bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.meter .bar i { height: 8px; border-radius: 2px; background: var(--line); }
+.meter .bar i.f { background: var(--ink); }
+.meter .val { font-weight: 600; white-space: nowrap; }
+.reading p { margin: 0 0 10px; max-width: 65ch; }
+.reading .k { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 2px; }
+.reading .ex { border-left: 3px solid var(--line); padding-left: 10px; }
+.fine { font-size: 0.8rem; color: var(--muted); margin: 6px 0 0; }
+
+/* Below the bench */
+.notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 860px) { .notes { grid-template-columns: minmax(0, 1fr); } }
+.notes h3 { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; margin: 0 0 8px; }
+.notes p, .notes li { margin: 0 0 8px; }
+.notes ul { padding-left: 1.1rem; margin: 0; }
+.sw { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 2px; margin-right: 6px; vertical-align: 0.02em; }
+.sw.sand { background: var(--sand); } .sw.silt { background: var(--silt); } .sw.clay { background: var(--clay); }
+table.sizes { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+table.sizes td { padding: 5px 0; border-bottom: 1px solid var(--line); }
+table.sizes td:last-child { text-align: right; font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+
+/* Map */
+.where { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .where { grid-template-columns: minmax(0, 1fr); } }
+.where h2 { font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; margin: 0 0 4px; }
+.mapbox { position: relative; aspect-ratio: 0.87; max-width: 100%; background: var(--bg); border-radius: 10px; overflow: hidden; }
+svg#map { width: 100%; height: 100%; display: block; }
+.ca { fill: var(--surface); stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ava { fill: var(--ink); fill-opacity: 0.05; stroke: var(--muted); stroke-opacity: 0.55; stroke-width: 0.8; vector-effect: non-scaling-stroke; cursor: pointer; }
+.ava:hover { fill-opacity: 0.14; }
+.ava.linked { fill-opacity: var(--region-on); stroke: var(--ink); stroke-opacity: 0.8; stroke-width: 1.4; }
+.ava.sel { fill-opacity: 0.22; }
+.ava.sel.linked { fill-opacity: var(--region-on); }
+.selline { fill: none; stroke: var(--ink); stroke-width: 2.6; vector-effect: non-scaling-stroke; pointer-events: none; }
+.maplab { font-family: var(--font-body); font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-linejoin: round; pointer-events: none; }
+.views { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.views button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.mappanel { display: grid; gap: 12px; }
+.mappanel h3 { font-family: var(--font-display); font-weight: 700; font-size: 1.2rem; margin: 0; }
+.facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 0.9rem; }
+.facts dt { color: var(--muted); } .facts dd { margin: 0; min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { min-height: 34px; padding: 5px 10px; font-weight: 500; font-size: 0.88rem; }
+.chips button.cls { text-transform: capitalize; }
+.linkline { font-size: 0.9rem; margin: 0; }
+.linkline b { text-transform: capitalize; }
+.soil { stroke: var(--surface); stroke-width: 1; vector-effect: non-scaling-stroke; cursor: pointer; transition: opacity .15s; }
+.soil.dim { opacity: 0.16; }
+.soil.sel { stroke: var(--ink); stroke-width: 2.6; opacity: 1; }
+.sdot { fill: var(--ink); opacity: 0.22; pointer-events: none; }
+.sdot.hot { opacity: 0.85; }
+.soilcard { border-left: 3px solid var(--ink); padding-left: 10px; display: grid; gap: 6px; }
+.soilcard .k { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.soilcard h3 { font-size: 1.1rem; }
+.facts dd.cap { text-transform: capitalize; }
+.nearline { font-size: 0.9rem; margin: 0; }
+.mappanel button.ln { min-height: 32px; padding: 3px 9px; font-weight: 500; font-size: 0.88rem; }
+.live { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; }
+#liveToggle[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.live-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.live-form label { display: grid; gap: 3px; font-size: 0.85rem; font-weight: 600; }
+.live-form input { width: 100%; min-width: 0; font-family: var(--font-data); }
+@media (max-width: 420px) { .live-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .live-form button { grid-column: 1 / -1; } }
+.where.livemode svg#map { cursor: crosshair; }
+.livept { fill: none; stroke: var(--clay); vector-effect: non-scaling-stroke; stroke-width: 2.6; pointer-events: none; }
+.livept-dot { fill: var(--clay); pointer-events: none; }
+.livewait { color: var(--muted); font-size: 0.9rem; margin: 0; }
+.comps { margin: 0; padding-left: 1.1rem; font-size: 0.85rem; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <p style="font-family:var(--font-data);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--clay);margin:0 0 6px">Capstone California Level 1 · Chapter 3 · Limited prototype</p>
+    <h1>USDA Soil Texture Triangle</h1>
+    <p style="margin:0 0 8px;font-size:0.9rem">A student's sketch of how this chapter could be more interactive. It is not official course material. Napa County soils are built in, and a live lookup reaches the USDA soil survey anywhere else in California.</p>
+    <p>Drag the point or move the sliders. Sand, silt and clay always add up to 100%, and the colored lines show exactly which scale each number is read from.</p>
+  </header>
+
+  <section class="bench">
+    <div class="card">
+      <div class="tri-head">
+        <span class="now" id="nowName" aria-live="polite">loam</span>
+        <span class="mix" id="nowMix"></span>
+      </div>
+      <svg id="tri" viewBox="0 0 660 528" role="img" aria-label="Soil texture triangle. Drag or tap to choose a sand, silt and clay mix, or use the sliders.">
+        <g id="regions"></g>
+        <g id="grids"></g>
+        <path class="edge" id="edge"></path>
+        <g id="ticks"></g>
+        <g id="labels"></g>
+        <g id="soildots"></g>
+        <g id="reads"></g>
+        <g id="badges"></g>
+        <circle class="dot-halo" id="halo" r="16"></circle>
+        <circle class="dot" id="dot" r="8"></circle>
+      </svg>
+      <p class="hint">Each scale's gridlines are its own color. Hover or touch a slider to light up just that scale's lines.</p>
+      <p class="hint" id="dotHint" hidden>Small dots are soils from the USDA soil survey of Napa County. Pick an AVA on the map below and its soils turn dark.</p>
+    </div>
+
+    <div class="card panel">
+      <div class="sliders" id="sliders">
+        <div class="srow sand" data-axis="sand">
+          <label for="r-sand">Sand</label>
+          <input type="range" id="r-sand" min="0" max="100" step="1">
+          <output id="o-sand" for="r-sand"></output>
+        </div>
+        <div class="srow silt" data-axis="silt">
+          <label for="r-silt">Silt</label>
+          <input type="range" id="r-silt" min="0" max="100" step="1">
+          <output id="o-silt" for="r-silt"></output>
+        </div>
+        <div class="srow clay" data-axis="clay">
+          <label for="r-clay">Clay</label>
+          <input type="range" id="r-clay" min="0" max="100" step="1">
+          <output id="o-clay" for="r-clay"></output>
+        </div>
+        <p class="sub">Moving one slider shares the change between the other two in proportion, so the total stays at 100%.</p>
+      </div>
+
+      <div class="tools">
+        <label for="jump" class="sub">Jump to a class</label>
+        <select id="jump"></select>
+      </div>
+
+      <details>
+        <summary>Plot a lab result</summary>
+        <form class="lab-form" id="labForm" novalidate>
+          <label class="sand" for="l-sand">Sand %<input type="number" id="l-sand" min="0" max="100" step="0.1" inputmode="decimal" placeholder="e.g. 62"></label>
+          <label class="silt" for="l-silt">Silt %<input type="number" id="l-silt" min="0" max="100" step="0.1" inputmode="decimal" placeholder="e.g. 27"></label>
+          <label class="clay" for="l-clay">Clay %<input type="number" id="l-clay" min="0" max="100" step="0.1" inputmode="decimal" placeholder="e.g. 11"></label>
+          <div class="go"><button type="submit" id="plotBtn">Plot it</button><span class="msg" id="labMsg">Lab totals that are slightly off 100% get scaled to 100%.</span></div>
+        </form>
+      </details>
+
+      <div class="reading" id="reading"></div>
+    </div>
+  </section>
+
+  <section class="card where" id="where">
+    <div>
+      <h2>Where these soils are</h2>
+      <p class="sub">California's AVAs, with USDA soil survey points for Napa County. Tap a dot to put that soil on the triangle, or tap an AVA to see what its soils are made of. Moving the triangle lights up the dots in the same class.</p>
+      <div class="mapbox"><svg id="map" viewBox="15 9 821 948" role="img" aria-label="Map of California AVAs"><g id="mapBase"></g><g id="mapAvas"></g><g id="mapSel"></g><g id="mapSoils"></g><g id="mapLabels"></g><g id="mapLive"></g></svg></div>
+      <div class="views" id="views">
+        <button type="button" data-view="ca" aria-pressed="true">California</button>
+        <button type="button" data-view="napa" aria-pressed="false">Napa</button>
+        <button type="button" data-view="ns" aria-pressed="false">Napa and Sonoma</button>
+        <button type="button" data-view="lodi" aria-pressed="false">Lodi</button>
+        <button type="button" data-view="paso" aria-pressed="false">Paso Robles</button>
+        <button type="button" data-view="sb" aria-pressed="false">Santa Barbara</button>
+      </div>
+    </div>
+    <div class="mappanel">
+      <p class="linkline" id="linkLine"></p>
+      <p class="nearline" id="nearLine"></p>
+      <div class="live" id="live">
+        <div class="tools">
+          <button type="button" id="liveToggle" aria-pressed="false">Look up any spot, live</button>
+          <button type="button" id="liveHere">Use my location</button>
+        </div>
+        <p class="sub" id="liveHint">Turn on live lookup, then tap anywhere in California on the map. Your browser asks the USDA soil survey (Soil Data Access) what soil is mapped at that spot and puts its top layer on the triangle.</p>
+        <form class="live-form" id="liveForm" novalidate>
+          <label for="liveLat">Latitude<input type="number" id="liveLat" step="any" inputmode="decimal" placeholder="38.4530"></label>
+          <label for="liveLon">Longitude<input type="number" id="liveLon" step="any" inputmode="decimal" placeholder="-122.4380"></label>
+          <button type="submit">Look up</button>
+        </form>
+        <div id="liveOut" aria-live="polite"></div>
+      </div>
+      <div id="soilInfo"></div>
+      <div id="avaInfo"><p class="sub">Loading the AVA map.</p></div>
+      <div>
+        <span class="sub">Course AVAs</span>
+        <div class="chips" id="featured"></div>
+      </div>
+      <p class="fine">Each dot is one soil map unit inside one AVA, placed in its largest patch there and sized by its acreage. Its sand, silt and clay are the survey's representative values for the top layer of the unit's main soil. Acreage counts all mapped land, not only vineyards. Water, rock outcrop, riverwash and quarries have no texture, so they're left out. Only Napa County is loaded so far.</p>
+      <p class="fine">Soils: USDA NRCS Soil Survey Geographic Database (SSURGO), Napa County survey area CA055, from Web Soil Survey. Live lookups query USDA NRCS Soil Data Access (SSURGO) directly from your browser; answers are saved in your browser so a spot you've looked up loads instantly next time.</p>
+      <p class="fine">AVA boundaries: UC Davis Library AVA Digitizing Project (<a href="https://ucdavislibrary.github.io/ava/data.html">data page</a>), simplified for this map. State outline: US Census Bureau cartographic boundaries, via the us-atlas package.</p>
+    </div>
+  </section>
+
+  <section class="card notes">
+    <div>
+      <h3>How to read the scales</h3>
+      <ul>
+        <li><span class="sw clay"></span><b>Clay</b> is read straight across to the left edge. It rises from 0 at the bottom to 100 at the top.</li>
+        <li><span class="sw silt"></span><b>Silt</b> is read up and to the right, parallel to the left edge, onto the right edge. It rises from 0 at the top to 100 at the bottom right.</li>
+        <li><span class="sw sand"></span><b>Sand</b> is read down and to the right, parallel to the right edge, onto the bottom. It rises from 0 at the right to 100 at the left.</li>
+      </ul>
+      <p class="fine">The short angled ticks on each edge point along that scale's reading direction.</p>
+    </div>
+    <div>
+      <h3>What texture leaves out</h3>
+      <p>Texture describes only the fine earth, the particles under 2 mm. Gravel and cobbles, soil depth, structure, organic matter and the parent rock all change drainage and warmth, sometimes more than texture does.</p>
+      <p>That's why "alluvial," "volcanic" and "diatomaceous" answer different questions from "sandy loam": how the soil got there and what it came from, not how fine it is.</p>
+    </div>
+    <div>
+      <h3>Particle sizes (USDA)</h3>
+      <table class="sizes">
+        <tr><td><span class="sw sand"></span>Sand</td><td>2 to 0.05 mm</td></tr>
+        <tr><td><span class="sw silt"></span>Silt</td><td>0.05 to 0.002 mm</td></tr>
+        <tr><td><span class="sw clay"></span>Clay</td><td>under 0.002 mm</td></tr>
+      </table>
+      <p class="fine">Clay's tiny, plate-shaped particles have enormous surface area. That's where its water holding and cation exchange come from.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+/*BEGIN-CORE*/
+// USDA texture classes from percent sand (S), silt (Si), clay (C); S + Si + C = 100.
+function classify(S, Si, C) {
+  if (Si + 1.5 * C < 15) return 'sand';
+  if (Si + 1.5 * C >= 15 && Si + 2 * C < 30) return 'loamy sand';
+  if ((C >= 7 && C < 20 && S > 52 && Si + 2 * C >= 30) || (C < 7 && Si < 50 && Si + 2 * C >= 30)) return 'sandy loam';
+  if (C >= 7 && C < 27 && Si >= 28 && Si < 50 && S <= 52) return 'loam';
+  if ((Si >= 50 && C >= 12 && C < 27) || (Si >= 50 && Si < 80 && C < 12)) return 'silt loam';
+  if (Si >= 80 && C < 12) return 'silt';
+  if (C >= 20 && C < 35 && Si < 28 && S > 45) return 'sandy clay loam';
+  if (C >= 27 && C < 40 && S > 20 && S <= 45) return 'clay loam';
+  if (C >= 27 && C < 40 && S <= 20) return 'silty clay loam';
+  if (C >= 35 && S > 45) return 'sandy clay';
+  if (C >= 40 && Si >= 40) return 'silty clay';
+  if (C >= 40 && S <= 45 && Si < 40) return 'clay';
+  return null;
+}
+// Class outlines as [sand, clay] vertices (silt = 100 - sand - clay).
+const POLY = {
+  'sand': [[100,0],[85,0],[90,10]],
+  'loamy sand': [[85,0],[70,0],[85,15],[90,10]],
+  'sandy loam': [[70,0],[50,0],[43,7],[52,7],[52,20],[80,20],[85,15]],
+  'loam': [[43,7],[23,27],[45,27],[52,20],[52,7]],
+  'silt loam': [[50,0],[20,0],[8,12],[0,12],[0,27],[23,27],[43,7]],
+  'silt': [[20,0],[0,0],[0,12],[8,12]],
+  'sandy clay loam': [[80,20],[52,20],[45,27],[45,35],[65,35]],
+  'clay loam': [[45,27],[20,27],[20,40],[45,40]],
+  'silty clay loam': [[20,27],[0,27],[0,40],[20,40]],
+  'sandy clay': [[65,35],[45,35],[45,55]],
+  'silty clay': [[20,40],[0,40],[0,60]],
+  'clay': [[45,40],[20,40],[0,60],[0,100],[45,55]]
+};
+// Label spot for each class, [sand, clay]; also where "Jump to a class" lands.
+const LABEL = {
+  'sand': [91,3], 'loamy sand': [81,6], 'sandy loam': [63,10], 'loam': [40,18],
+  'silt loam': [22,13], 'silt': [7,4], 'sandy clay loam': [60,27], 'clay loam': [33,33],
+  'silty clay loam': [10,33], 'sandy clay': [52,41], 'silty clay': [7,47], 'clay': [22,58]
+};
+// Moving one axis to v shares the remainder between the other two in proportion.
+function rebalance(st, axis, v) {
+  v = Math.max(0, Math.min(100, Math.round(v)));
+  const others = ['sand','silt','clay'].filter(a => a !== axis);
+  const a = st[others[0]], b = st[others[1]], rem = 100 - v;
+  let na = (a + b) === 0 ? Math.round(rem / 2) : Math.round(a * rem / (a + b));
+  na = Math.max(0, Math.min(rem, na));
+  const out = {}; out[axis] = v; out[others[0]] = na; out[others[1]] = rem - na;
+  return out;
+}
+// Scale three raw numbers to whole percents that total exactly 100.
+function normalize(s, i, c) {
+  s = Math.max(0, s); i = Math.max(0, i); c = Math.max(0, c);
+  const t = s + i + c; if (t <= 0) return null;
+  const raw = [s, i, c].map(x => x * 100 / t);
+  const fl = raw.map(Math.floor); let left = 100 - fl.reduce((p, q) => p + q, 0);
+  raw.map((x, k) => [x - fl[k], k]).sort((p, q) => q[0] - p[0]).forEach(([, k]) => { if (left > 0) { fl[k]++; left--; } });
+  return { sand: fl[0], silt: fl[1], clay: fl[2] };
+}
+/*END-CORE*/
+
+const INFO = {
+  'sand': { gist: 'Mostly sand grains, with little to hold water.', m: [5,1,5],
+    body: 'Water runs straight through and carries nutrients with it. Sandy soil warms early in spring and dries out fast.',
+    vines: 'Without irrigation, vines tend toward low vigor and small crops of small berries. Phylloxera struggles to move through loose sand, so some old vines in sand still grow on their own roots.',
+    ex: 'Oakley, in Contra Costa County: deep sands where old, own-rooted Zinfandel and Mourvèdre (Mataro) made it through phylloxera.' },
+  'loamy sand': { gist: 'Sand with just enough silt and clay to cling together a little.', m: [5,1,5],
+    body: 'Still drains freely, but holds a little more water and nutrients than pure sand.',
+    vines: 'Much like sand: modest vigor, and small berries when water is short. Irrigation or a deep root zone changes that a lot.' },
+  'sandy loam': { gist: 'Mostly sand, with enough fine particles to hold some water.', m: [4,2,4],
+    body: 'Often treated as easy vineyard ground. It drains after rain, warms in spring, and still keeps some water into summer.',
+    vines: 'Moderate vigor that is fairly easy to manage, and roots rarely sit waterlogged.',
+    ex: 'Goldridge fine sandy loam in the Russian River Valley and Sonoma Coast, known for Pinot Noir and Chardonnay. Lodi’s Mokelumne River area also has deep sandy soils under old-vine Zinfandel.' },
+  'loam': { gist: 'A fairly even mix of sand, silt and clay.', m: [3,4,3],
+    body: 'Holds water and nutrients well and still drains. Gardeners love it for the same reason vineyard managers watch it closely: it is fertile.',
+    vines: 'Vines can grow vigorously, with big canopies and larger berries, so canopy work, cover crops or rootstock choice often rein them in.',
+    ex: 'Parts of Napa’s Rutherford and Oakville benches are gravelly loams on alluvial fans. The gravel, which the triangle ignores, is a big reason they drain better than plain loam.' },
+  'silt loam': { gist: 'Mostly silt: fine, floury particles.', m: [2,5,2],
+    body: 'Stores about as much water as roots can use as any texture. The surface can crust and compact, and it erodes easily.',
+    vines: 'Plenty of water and nutrients usually means vigorous vines and bigger berries.' },
+  'silt': { gist: 'Almost all silt.', m: [2,5,2],
+    body: 'Rare as vineyard soil. It seals over when wet, crusts when dry, and washes away easily.',
+    vines: 'Where it does occur, expect high vigor and work to control erosion.' },
+  'sandy clay loam': { gist: 'Sandy, but with a real share of clay.', m: [3,3,3],
+    body: 'The clay holds water and nutrients, and the sand keeps the soil from turning heavy.',
+    vines: 'Moderate to high vigor, depending mostly on depth and water.' },
+  'clay loam': { gist: 'Roughly a third clay, with sand and silt.', m: [2,4,2],
+    body: 'Drains slowly, holds water and nutrients well, and stays cool in spring, which can delay budbreak.',
+    vines: 'In deep soil, vines can be vigorous. In shallow soil the picture flips: little root room keeps vigor low.',
+    ex: 'Los Carneros: the survey’s main soil there, Haire, is loam or clay loam on top with dense clay starting around 70 cm down. That shallow root zone is one reason vines there tend to grow with low vigor.' },
+  'silty clay loam': { gist: 'Clay plus a lot of silt.', m: [2,5,2],
+    body: 'Heavy and water-retentive. Sticky when wet, hard when dry.',
+    vines: 'Vigor tends to be high where the soil is deep.' },
+  'sandy clay': { gist: 'Clay with a lot of sand and little silt.', m: [2,3,2],
+    body: 'Uncommon. Clay sets its behavior, and the sand opens it up a little.',
+    vines: 'A water reserve, with somewhat better drainage than pure clay.' },
+  'silty clay': { gist: 'Clay with a lot of silt.', m: [1,4,1],
+    body: 'Among the heaviest soils: slow to drain, slow to warm, and apt to crack as it dries.',
+    vines: 'Vines can sit wet in spring, so drainage matters.' },
+  'clay': { gist: 'At least 40% clay.', m: [1,4,1],
+    body: 'Clay holds the most water and nutrients of any texture, though it grips some water too tightly for roots to use. Some clays swell when wet and crack when dry. It stays cool and warms slowly.',
+    vines: 'Stored water can carry dry-farmed vines through summer, but wet, deep clay can push vigor and bigger berries.',
+    ex: 'Outside California, Merlot on the clays of Pomerol is the classic example.' }
+};
+const WORDS = {
+  0: ['Very slow','Slow','Moderate','Fast','Very fast'],
+  1: ['Very low','Low','Moderate','High','Very high'],
+  2: ['Coldest','Cool','Middle','Warms fast','Warms fastest']
+};
+const MNAMES = ['Drainage','Water for roots','Spring warmth'];
+
+const K = 5, OX = 80, OY = 30, R3 = Math.sqrt(3) / 2, H = 100 * K * R3;
+const NS = 'http://www.w3.org/2000/svg';
+const pt = (S, C) => { const Si = 100 - S - C; return [OX + (Si + C / 2) * K, OY + H - C * R3 * K]; };
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const DIR = { clay: [-1, 0], silt: [0.5, -R3], sand: [0.5, R3] };
+const svg = document.getElementById('tri');
+
+// Region fills: each class tinted by its own mix of the three axis colors.
+function mixFill(S, Si, C) {
+  const p = (S + Si) === 0 ? 50 : Math.round(100 * S / (S + Si));
+  const q = Math.round(S + Si);
+  return `color-mix(in oklab, color-mix(in oklab, var(--sand) ${p}%, var(--silt)) ${q}%, var(--clay))`;
+}
+const regionEls = {}, labelEls = {};
+for (const name in POLY) {
+  const pts = POLY[name].map(([s, c]) => pt(s, c).map(v => v.toFixed(1)).join(',')).join(' ');
+  const [ls, lc] = LABEL[name];
+  const poly = el('polygon', { points: pts, class: 'region' }, document.getElementById('regions'));
+  poly.style.fill = mixFill(ls, 100 - ls - lc, lc);
+  regionEls[name] = poly;
+  const [x, y] = pt(ls, lc);
+  const t = el('text', { x: x.toFixed(1), y: (y + 4).toFixed(1), 'text-anchor': 'middle', class: 'lab' + ((name === 'sand' || name === 'loamy sand' || name === 'silt') ? ' sm' : '') }, document.getElementById('labels'));
+  t.textContent = name; labelEls[name] = t;
+}
+// Gridlines, one set per axis, each in its axis color.
+const G = document.getElementById('grids');
+const gs = { sand: el('g', { class: 'grid sand' }, G), silt: el('g', { class: 'grid silt' }, G), clay: el('g', { class: 'grid clay' }, G) };
+const line = (p, q, cls, parent) => el('line', { x1: p[0].toFixed(1), y1: p[1].toFixed(1), x2: q[0].toFixed(1), y2: q[1].toFixed(1), class: cls || '' }, parent);
+for (let v = 10; v <= 90; v += 10) {
+  line(pt(100 - v, v), pt(0, v), '', gs.clay);             // constant clay: horizontal
+  line(pt(100 - v, 0), pt(0, 100 - v), '', gs.silt);        // constant silt: parallel to left edge
+  line(pt(v, 0), pt(v, 100 - v), '', gs.sand);              // constant sand: parallel to right edge
+}
+const [A, B, Cc] = [pt(100, 0), pt(0, 0), pt(0, 100)];
+document.getElementById('edge').setAttribute('d', `M${A}L${B}L${Cc}Z`);
+// Ticks and their labels, angled along each scale's reading direction.
+const T = document.getElementById('ticks');
+function tickAt(axis, v, p) {
+  const [dx, dy] = DIR[axis];
+  line(p, [p[0] + dx * 8, p[1] + dy * 8], 'tick ' + axis, T);
+  const lx = p[0] + dx * 20, ly = p[1] + dy * 20;
+  const t = el('text', { x: lx.toFixed(1), y: ly.toFixed(1), class: 'ticklab ' + axis, 'dominant-baseline': 'middle',
+    'text-anchor': axis === 'clay' ? 'end' : axis === 'silt' ? 'start' : 'middle' }, T);
+  t.textContent = v;
+}
+for (let v = 10; v <= 90; v += 10) {
+  tickAt('clay', v, pt(100 - v, v));
+  tickAt('silt', v, pt(0, 100 - v));
+  tickAt('sand', v, pt(v, 0));
+}
+function axisTitle(axis, text, x, y, rot) {
+  const t = el('text', { x, y, class: 'axis ' + axis, 'text-anchor': 'middle', transform: `rotate(${rot} ${x} ${y})` }, T);
+  t.textContent = text;
+}
+{ const m = pt(50, 50); axisTitle('clay', 'Clay %  →', (m[0] - R3 * 52).toFixed(1), (m[1] - 0.5 * 52).toFixed(1), -60); }
+{ const m = pt(0, 50); axisTitle('silt', 'Silt %  →', (m[0] + R3 * 52).toFixed(1), (m[1] - 0.5 * 52).toFixed(1), 60); }
+{ const m = pt(50, 0); axisTitle('sand', '←  Sand %', m[0].toFixed(1), (m[1] + 50).toFixed(1), 0); }
+const corner = (text, x, y, anchor) => { const t = el('text', { x, y, class: 'corner', 'text-anchor': anchor }, T); t.textContent = text; };
+corner('100% clay', Cc[0], Cc[1] - 12, 'middle');
+corner('100% sand', A[0] - 8, A[1] + 18, 'end');
+corner('100% silt', B[0] + 8, B[1] + 18, 'start');
+
+// Reading lines and value badges.
+const RD = document.getElementById('reads'), BD = document.getElementById('badges');
+const reads = {}, badges = {};
+for (const a of ['sand','silt','clay']) {
+  reads[a] = el('line', { class: 'read ' + a }, RD);
+  const g = el('g', { class: 'badge ' + a }, BD);
+  badges[a] = { g, rect: el('rect', { height: 22, y: -11, rx: 7 }, g), text: el('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central' }, g) };
+}
+
+// State and rendering
+let st = { sand: 40, silt: 40, clay: 20 };
+const $ = id => document.getElementById(id);
+const sel = $('jump');
+for (const name in POLY) { const o = document.createElement('option'); o.value = name; o.textContent = name[0].toUpperCase() + name.slice(1); sel.appendChild(o); }
+
+function meterHTML(k, v) {
+  return `<div class="meter"><span class="name">${MNAMES[k]}</span><span class="bar" aria-hidden="true">${[1,2,3,4,5].map(n => `<i class="${n <= v ? 'f' : ''}"></i>`).join('')}</span><span class="val">${WORDS[k][v - 1]}</span></div>`;
+}
+let lastClass = null;
+function render() {
+  const { sand: S, silt: Si, clay: C } = st;
+  for (const a of ['sand','silt','clay']) { $('r-' + a).value = st[a]; $('o-' + a).textContent = st[a] + '%'; }
+  const cls = classify(S, Si, C);
+  const P = pt(S, C);
+  $('dot').setAttribute('cx', P[0].toFixed(1)); $('dot').setAttribute('cy', P[1].toFixed(1));
+  $('halo').setAttribute('cx', P[0].toFixed(1)); $('halo').setAttribute('cy', P[1].toFixed(1));
+  const ends = { clay: pt(100 - C, C), silt: pt(0, 100 - Si), sand: pt(S, 0) };
+  for (const a of ['sand','silt','clay']) {
+    const e = ends[a];
+    reads[a].setAttribute('x1', P[0].toFixed(1)); reads[a].setAttribute('y1', P[1].toFixed(1));
+    reads[a].setAttribute('x2', e[0].toFixed(1)); reads[a].setAttribute('y2', e[1].toFixed(1));
+    const [dx, dy] = DIR[a], bx = e[0] + dx * 22, by = e[1] + dy * 22;
+    const label = st[a] + '%', w = 12 + label.length * 8.2;
+    badges[a].g.setAttribute('transform', `translate(${bx.toFixed(1)} ${by.toFixed(1)})`);
+    badges[a].rect.setAttribute('x', (-w / 2).toFixed(1)); badges[a].rect.setAttribute('width', w.toFixed(1));
+    badges[a].text.textContent = label;
+  }
+  $('nowMix').innerHTML = `<b class="s">${S}%</b> sand · <b class="i">${Si}%</b> silt · <b class="c">${C}%</b> clay`;
+  if (cls !== lastClass) {
+    for (const n in regionEls) { regionEls[n].classList.toggle('on', n === cls); labelEls[n].classList.toggle('on', n === cls); }
+    $('nowName').textContent = cls;
+    sel.value = cls;
+    const d = INFO[cls];
+    $('reading').innerHTML = `<h2>${cls}</h2><p class="gist">${d.gist}</p>
+      <div class="meters">${d.m.map((v, k) => meterHTML(k, v)).join('')}</div>
+      <p><span class="k">The soil</span>${d.body}</p>
+      <p><span class="k">For vines</span>${d.vines}</p>
+      ${d.ex ? `<p class="ex"><span class="k">Where you see it</span>${d.ex}</p>` : ''}
+      <p class="fine">Typical behavior of the fine earth alone, all else equal. Gravel, depth, structure, organic matter, rootstock and irrigation can change every line here.</p>`;
+    lastClass = cls;
+    if (window.onClassChange) window.onClassChange(cls);
+  }
+  if (window.onMix) window.onMix();
+}
+
+// Sliders
+for (const a of ['sand','silt','clay']) {
+  $('r-' + a).addEventListener('input', e => { st = rebalance(st, a, +e.target.value); render(); });
+}
+const srows = document.querySelectorAll('.srow');
+srows.forEach(r => {
+  const a = r.dataset.axis;
+  const on = () => svg.dataset.focus = a, off = () => { delete svg.dataset.focus; };
+  r.addEventListener('pointerenter', on); r.addEventListener('pointerleave', off);
+  r.addEventListener('focusin', on); r.addEventListener('focusout', off);
+  r.querySelector('input').addEventListener('pointerdown', on);
+  r.querySelector('input').addEventListener('pointerup', () => setTimeout(off, 600));
+});
+sel.addEventListener('change', () => { const [s, c] = LABEL[sel.value]; st = { sand: s, silt: 100 - s - c, clay: c }; render(); });
+
+// Tap or drag on the triangle
+function fromEvent(ev) {
+  const m = svg.getScreenCTM(); if (!m) return;
+  const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse());
+  const C = (OY + H - p.y) / (R3 * K), Si = (p.x - OX) / K - C / 2, S = 100 - Si - C;
+  const n = normalize(S, Si, C); if (n) { st = n; render(); }
+}
+let dragging = false;
+svg.addEventListener('pointerdown', ev => { dragging = true; try { svg.setPointerCapture(ev.pointerId); } catch (e) {} fromEvent(ev); });
+svg.addEventListener('pointermove', ev => { if (dragging) fromEvent(ev); });
+const stop = () => { dragging = false; };
+svg.addEventListener('pointerup', stop); svg.addEventListener('pointercancel', stop);
+
+// Lab result
+$('labForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const v = ['sand','silt','clay'].map(a => parseFloat($('l-' + a).value));
+  const msg = $('labMsg');
+  if (v.some(x => isNaN(x) || x < 0)) { msg.textContent = 'Enter all three percentages, each 0 or more.'; return; }
+  const tot = v[0] + v[1] + v[2];
+  const n = normalize(v[0], v[1], v[2]);
+  if (!n) { msg.textContent = 'The three numbers add to zero. Enter at least one above 0.'; return; }
+  st = n; render();
+  msg.textContent = Math.abs(tot - 100) < 0.05 ? 'Plotted.' : `Those added to ${+tot.toFixed(1)}%, so they were scaled to 100% before plotting.`;
+});
+
+render();
+
+// ---- AVA map ----
+const FEATURED = ['Napa Valley', 'Rutherford', 'Oakville', 'Los Carneros', 'Russian River Valley', 'Sonoma Coast', 'Sta. Rita Hills', 'Santa Maria Valley', 'Santa Ynez Valley', 'Lodi', 'Paso Robles'];
+const VIEWS = { ns: [85.2, 324.7, 202.7, 398.8], sb: [332.7, 707.2, 371.4, 757.7], lodi: [247.7, 352.7, 293.4, 417], paso: [291.8, 630.8, 351.8, 678.4] };
+const map = $('map');
+let avaEls = {}, avaData = {}, selAva = null, curVB = [15, 9, 821, 948];
+const ASPECT = 0.87;
+function fitBox([x0, y0, x1, y1], pad) {
+  let w = x1 - x0, h = y1 - y0; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  w *= 1 + pad; h *= 1 + pad;
+  if (w / h > ASPECT) h = w / ASPECT; else w = h * ASPECT;
+  return [cx - w / 2, cy - h / 2, w, h];
+}
+const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let anim = 0;
+function setVB(target) {
+  const from = curVB.slice(), t0 = performance.now(), dur = reduceMotion ? 0 : 450, id = ++anim;
+  const step = now => {
+    if (id !== anim) return;
+    const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    curVB = from.map((v, i) => v + (target[i] - v) * e);
+    map.setAttribute('viewBox', curVB.map(v => v.toFixed(2)).join(' '));
+    drawLabels(); sizeSoils();
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function pressView(name) { document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === name))); }
+function drawLabels() {
+  const g = $('mapLabels'); g.textContent = '';
+  if (!selAva) return;
+  const a = avaData[selAva], fs = curVB[2] / 34;
+  const t = el('text', { x: ((a.bb[0] + a.bb[2]) / 2).toFixed(1), y: (a.bb[1] - fs * 0.5).toFixed(1), 'text-anchor': 'middle', class: 'maplab', 'font-size': fs.toFixed(2), 'stroke-width': (fs / 4).toFixed(2) }, g);
+  t.textContent = a.name;
+}
+function fmtDate(s) { if (!s) return 'Not listed'; const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }); }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function selectAva(name, zoom, keepSoil) {
+  if (!keepSoil) clearSoil();
+  if (selAva && avaEls[selAva]) avaEls[selAva].classList.remove('sel');
+  selAva = name;
+  const a = avaData[name]; if (!a) return;
+  avaEls[name].classList.add('sel');
+  const SG = $('mapSel'); SG.textContent = ''; el('path', { d: a.d, class: 'selline', 'fill-rule': 'evenodd' }, SG);
+  const mix = soilMix(name);
+  $('avaInfo').innerHTML = `<h3>${esc(a.name)}</h3>
+    <dl class="facts"><dt>Established</dt><dd>${esc(fmtDate(a.created))}</dd>
+    <dt>Counties</dt><dd>${esc(a.county || 'Not listed')}</dd>
+    ${a.within ? `<dt>Inside</dt><dd>${esc(a.within)}</dd>` : ''}</dl>
+    ${mix ? `<p class="sub" style="margin-top:10px">Survey soils here, by share of mapped acres. Tap a class to see it on the triangle.</p><div class="chips">${mix.map(m => `<button type="button" class="cls" data-cls="${m.cls}">${m.cls} ${m.pct}%</button>`).join('')}</div>`
+      : `<p class="fine">${SOIL ? 'No survey soils are loaded for this AVA yet.' : ''}</p>`}`;
+  for (const u in triDotEls) triDotEls[u].classList.toggle('hot', !!(mix && unitsIn(name).has(u)));
+  if (zoom) { setVB(fitBox(a.bb, 0.9)); pressView(''); } else drawLabels();
+}
+// ---- Survey soils (USDA NRCS SSURGO) ----
+// soils.json: units[key] = [muname, comp, comp %, top cm, bottom cm, sand, silt, clay, frag % by weight or null, class, area index]
+// pts[i] = [x, y, AVA, unit key, acres, AVAs that contain that AVA]
+let SOIL = null, soilEls = [], selSoil = -1, curClass = null;
+const triDotEls = {};
+const unitOf = p => SOIL.units[p[3]];
+const inAva = (p, name) => p[2] === name || p[5].includes(name);
+const fmtAc = n => n < 1 ? 'under 1' : Math.round(n).toLocaleString();
+function unitsIn(name) { const s = new Set(); if (SOIL) for (const p of SOIL.pts) if (inAva(p, name)) s.add(p[3]); return s; }
+function soilMix(name) {
+  if (!SOIL) return null;
+  const by = {}; let tot = 0;
+  for (const p of SOIL.pts) if (inAva(p, name)) { const c = unitOf(p)[9]; by[c] = (by[c] || 0) + p[4]; tot += p[4]; }
+  if (!tot) return null;
+  return Object.entries(by).sort((x, y) => y[1] - x[1]).map(([cls, ac]) => ({ cls, pct: Math.max(1, Math.round(100 * ac / tot)) }));
+}
+function sizeSoils() {
+  if (!SOIL) return;
+  const w = map.getBoundingClientRect().width || 360, k = curVB[2] / w;
+  SOIL.pts.forEach((p, i) => soilEls[i].setAttribute('r', (k * (2.5 + 3.5 * Math.sqrt(Math.min(p[4], 3000) / 3000))).toFixed(3)));
+}
+function showOnTriangle() { document.querySelector('.bench').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); }
+function selectSoil(i, zoom) {
+  if (selSoil >= 0) soilEls[selSoil].classList.remove('sel');
+  selSoil = i;
+  const p = SOIL.pts[i], u = unitOf(p);
+  soilEls[i].classList.add('sel'); soilEls[i].parentNode.appendChild(soilEls[i]);
+  selectAva(p[2], zoom, true);
+  st = normalize(u[5], u[6], u[7]); render();
+  const area = SOIL.areas[u[10]];
+  $('soilInfo').innerHTML = `<div class="soilcard"><span class="k">Survey soil</span><h3>${esc(u[0])}</h3>
+    <span class="mix"><b class="s">${u[5]}%</b> sand · <b class="i">${u[6]}%</b> silt · <b class="c">${u[7]}%</b> clay</span>
+    <dl class="facts"><dt>Class</dt><dd class="cap">${esc(u[9])}</dd>
+    <dt>AVA</dt><dd>${esc(p[2])}</dd>
+    <dt>Main soil</dt><dd>${esc(u[1])}, ${u[2]}% of this map unit</dd>
+    <dt>Layer</dt><dd>Top layer, ${u[3]} to ${u[4]} cm deep</dd>
+    ${u[8] != null ? `<dt>Gravel, stone</dt><dd>About ${u[8]}% by weight, which texture leaves out</dd>` : ''}
+    <dt>Area</dt><dd>${fmtAc(p[4])} acres in this AVA</dd>
+    <dt>Survey</dt><dd>${esc(area[1])} (${esc(area[0])})</dd></dl>
+    <div><button type="button" data-show="1">Show on the triangle</button></div></div>`;
+}
+function clearSoil() { if (selSoil >= 0) soilEls[selSoil].classList.remove('sel'); selSoil = -1; $('soilInfo').textContent = ''; }
+window.onClassChange = cls => {
+  curClass = cls;
+  if (!SOIL) return;
+  const acres = {}, totals = {}; let n = 0;
+  SOIL.pts.forEach((p, i) => {
+    const on = unitOf(p)[9] === cls; soilEls[i].classList.toggle('dim', !on);
+    for (const a of [p[2]]) { totals[a] = (totals[a] || 0) + p[4]; if (on) acres[a] = (acres[a] || 0) + p[4]; }
+    if (on) n++;
+  });
+  const top = Object.keys(acres).map(a => [a, acres[a] / totals[a]]).filter(x => x[1] >= 0.2 && totals[x[0]] >= 300).sort((x, y) => y[1] - x[1]);
+  for (const nm in avaEls) {
+    const on = top.some(x => x[0] === nm);
+    avaEls[nm].classList.toggle('linked', on);
+    if (on) { const [s, c] = LABEL[cls]; avaEls[nm].style.fill = mixFill(s, 100 - s - c, c); } else avaEls[nm].style.fill = '';
+  }
+  const areaName = SOIL.areas.map(a => a[1]).join(' and ');
+  $('linkLine').innerHTML = !n
+    ? `<b>${cls}</b>: no survey soil in ${esc(areaName)} falls in this class.`
+    : `<b>${cls}</b>: ${n} survey ${n === 1 ? 'point' : 'points'} in ${esc(areaName)}.` + (top.length
+      ? ` Where it covers the most ground: ${top.slice(0, 4).map(([a, f]) => `<button type="button" class="ln" data-ava="${esc(a)}">${esc(a)} ${Math.round(f * 100)}%</button>`).join(' ')}`
+      : ' It covers less than a fifth of the mapped ground in every AVA.');
+};
+window.onMix = () => {
+  if (!SOIL) return;
+  let best = null, bd = 1e9;
+  for (const k in SOIL.units) { const u = SOIL.units[k], d = (u[5] - st.sand) ** 2 + (u[6] - st.silt) ** 2 + (u[7] - st.clay) ** 2; if (d < bd) { bd = d; best = k; } }
+  const i = SOIL.pts.findIndex(p => p[3] === best), p = SOIL.pts[i], u = SOIL.units[best];
+  const html = `Closest survey soil to this mix: <button type="button" class="ln" data-soil="${i}">${esc(u[0].split(',')[0])}, ${esc(p[2])}</button>`;
+  if ($('nearLine').dataset.k !== best) { $('nearLine').innerHTML = html; $('nearLine').dataset.k = best; }
+};
+function soilAt(ev) {
+  if (!SOIL) return -1;
+  const m = map.getScreenCTM(); if (!m) return -1;
+  const q = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse());
+  const w = map.getBoundingClientRect().width || 360, tol = (curVB[2] / w) * 12;
+  let bi = -1, bd = tol * tol;
+  SOIL.pts.forEach((p, i) => { const d = (p[0] - q.x) ** 2 + (p[1] - q.y) ** 2; if (d <= bd && !(soilEls[i].classList.contains('dim') && bi >= 0)) { bd = d; bi = i; } });
+  return bi;
+}
+map.addEventListener('click', ev => { const i = soilAt(ev); if (i >= 0) { ev.stopPropagation(); selectSoil(i, false); } }, true);
+$('where').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.ava) selectAva(b.dataset.ava, true);
+  else if (b.dataset.soil) selectSoil(+b.dataset.soil, true);
+  else if (b.dataset.cls) { const [s, c] = LABEL[b.dataset.cls]; st = { sand: s, silt: 100 - s - c, clay: c }; render(); showOnTriangle(); }
+  else if (b.dataset.show && selSoil >= 0) { const u = unitOf(SOIL.pts[selSoil]); st = normalize(u[5], u[6], u[7]); render(); showOnTriangle(); }
+});
+function loadSoils() {
+  return fetch('soils.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+    SOIL = d;
+    const G = $('mapSoils'); let bb = [1e9, 1e9, -1e9, -1e9];
+    d.pts.forEach(p => {
+      const u = d.units[p[3]], c = el('circle', { cx: p[0], cy: p[1], r: 1, class: 'soil' }, G);
+      c.style.fill = mixFill(u[5], u[6], u[7]);
+      el('title', {}, c).textContent = `${u[0].split(',')[0]} (${u[9]}), ${p[2]}`;
+      soilEls.push(c);
+      bb = [Math.min(bb[0], p[0]), Math.min(bb[1], p[1]), Math.max(bb[2], p[0]), Math.max(bb[3], p[1])];
+    });
+    VIEWS.napa = bb;
+    for (const k in d.units) { const u = d.units[k], n = normalize(u[5], u[6], u[7]), [x, y] = pt(n.sand, n.clay);
+      triDotEls[k] = el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 2.6, class: 'sdot' }, $('soildots')); }
+    $('dotHint').hidden = false;
+    sizeSoils();
+    if (lastClass) window.onClassChange(lastClass);
+    window.onMix();
+    if (selAva) selectAva(selAva, false);
+  }).catch(() => { $('linkLine').textContent = 'The soil survey points didn’t load. Reload the page to try again.'; });
+}
+window.addEventListener('resize', sizeSoils);
+fetch('mapdata.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+  el('path', { d: d.ca, class: 'ca' }, $('mapBase'));
+  const G = $('mapAvas');
+  for (const a of d.avas) {
+    avaData[a.name] = a;
+    const p = el('path', { d: a.d, class: 'ava', 'fill-rule': 'evenodd' }, G);
+    const t = el('title', {}, p); t.textContent = a.name;
+    p.addEventListener('click', () => selectAva(a.name, false));
+    avaEls[a.name] = p;
+  }
+  VIEWS.ca = d.caBox;
+  const F = $('featured');
+  for (const n of FEATURED) if (avaData[n]) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = n;
+    b.addEventListener('click', () => selectAva(n, true)); F.appendChild(b);
+  }
+  $('avaInfo').innerHTML = '<p class="sub">Tap an AVA on the map, or pick one below.</p>';
+  if (lastClass) window.onClassChange(lastClass);
+  curVB = fitBox(d.caBox, 0.02); map.setAttribute('viewBox', curVB.join(' '));
+  return loadSoils();
+}).catch(() => { $('avaInfo').innerHTML = '<p class="sub">The AVA map data didn’t load. Reload the page to try again.</p>'; });
+
+// ---- Live lookup: USDA NRCS Soil Data Access (SDA), called from the browser ----
+// The map is drawn in a simple equirectangular projection (see mapdata.json): x = (lon + 124.6) * cos(37°) * 100, y = (42.1 - lat) * 100.
+const PROJ = { lon0: -124.6, latMax: 42.1, kx: Math.cos(37 * Math.PI / 180), s: 100 };
+const toLonLat = (x, y) => [x / (PROJ.kx * PROJ.s) + PROJ.lon0, PROJ.latMax - y / PROJ.s];
+const toXY = (lon, lat) => [(lon - PROJ.lon0) * PROJ.kx * PROJ.s, (PROJ.latMax - lat) * PROJ.s];
+const SDA_URL = 'https://sdmdataaccess.sc.egov.usda.gov/Tabular/post.rest';
+const CACHE_KEY = 'sda-point-v1:';
+let liveOn = false, liveBusy = 0;
+function sdaQuery(lon, lat) {
+  const pt = `point(${lon.toFixed(6)} ${lat.toFixed(6)})`;
+  return `SELECT TOP 60 mu.mukey, mu.muname, l.areasymbol, l.areaname, c.cokey, c.compname, c.comppct_r, c.majcompflag,
+    ch.hzname, ch.hzdept_r, ch.hzdepb_r, ch.sandtotal_r, ch.silttotal_r, ch.claytotal_r, ch.sieveno10_r
+  FROM mapunit mu
+  INNER JOIN legend l ON l.lkey = mu.lkey
+  INNER JOIN component c ON c.mukey = mu.mukey
+  LEFT OUTER JOIN chorizon ch ON ch.cokey = c.cokey
+  WHERE mu.mukey IN (SELECT * FROM SDA_Get_Mukey_from_intersection_with_WktWgs84('${pt}'))
+  ORDER BY c.comppct_r DESC, c.cokey, ch.hzdept_r`;
+}
+// Turn SDA's rows into one answer: the map unit, its components, and the top layer with sand, silt and clay of the largest component that has them.
+function parseSda(json) {
+  const rows = (json && json.Table) || [];
+  if (!rows.length) return { none: true };
+  let head = rows[0], body = rows.slice(1);
+  if (!head.includes('mukey')) { head = ['mukey','muname','areasymbol','areaname','cokey','compname','comppct_r','majcompflag','hzname','hzdept_r','hzdepb_r','sandtotal_r','silttotal_r','claytotal_r','sieveno10_r']; body = rows; }
+  const recs = body.map(r => Object.fromEntries(head.map((k, i) => [k, r[i]])));
+  if (!recs.length) return { none: true };
+  const num = v => (v === null || v === undefined || v === '') ? null : +v;
+  const comps = [];
+  for (const r of recs) {
+    let c = comps.find(x => x.cokey === r.cokey);
+    if (!c) { c = { cokey: r.cokey, name: r.compname, pct: num(r.comppct_r), major: r.majcompflag === 'Yes', hz: [] }; comps.push(c); }
+    if (r.hzname !== null || r.hzdept_r !== null) c.hz.push({ name: r.hzname, top: num(r.hzdept_r), bot: num(r.hzdepb_r), sand: num(r.sandtotal_r), silt: num(r.silttotal_r), clay: num(r.claytotal_r), sieve10: num(r.sieveno10_r) });
+  }
+  let pick = null;
+  for (const c of comps) { const h = c.hz.find(z => z.sand !== null && z.silt !== null && z.clay !== null); if (h) { pick = { comp: c, hz: h }; break; } }
+  const r0 = recs[0];
+  return { mukey: r0.mukey, muname: r0.muname, area: [r0.areasymbol, r0.areaname], comps, pick };
+}
+function cacheGet(k) { try { const v = localStorage.getItem(CACHE_KEY + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function cacheSet(k, v) { try { localStorage.setItem(CACHE_KEY + k, JSON.stringify(v)); } catch (e) {} }
+function markLive(lon, lat) {
+  const g = $('mapLive'); g.textContent = '';
+  const [x, y] = toXY(lon, lat), r = curVB[2] / 70;
+  el('circle', { cx: x.toFixed(2), cy: y.toFixed(2), r: r.toFixed(2), class: 'livept' }, g);
+  el('circle', { cx: x.toFixed(2), cy: y.toFixed(2), r: (r / 3.5).toFixed(2), class: 'livept-dot' }, g);
+}
+function liveLookup(lon, lat) {
+  const out = $('liveOut');
+  if (!(lat >= 32.4 && lat <= 42.1 && lon >= -124.5 && lon <= -114.1)) { out.innerHTML = '<p class="livewait">That spot is outside California. Pick a point inside the state.</p>'; return; }
+  $('liveLat').value = lat.toFixed(4); $('liveLon').value = lon.toFixed(4);
+  markLive(lon, lat);
+  const key = lon.toFixed(4) + ',' + lat.toFixed(4), id = ++liveBusy;
+  const cached = cacheGet(key);
+  if (cached) { showLive(cached, lon, lat, true); return; }
+  out.innerHTML = `<p class="livewait">Asking USDA about ${lat.toFixed(4)}, ${lon.toFixed(4)}…</p>`;
+  fetch(SDA_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ format: 'JSON+COLUMNNAME', query: sdaQuery(lon, lat) }) })
+    .then(r => r.text().then(t => { if (!r.ok) throw new Error('USDA answered ' + r.status + (t ? ': ' + t.slice(0, 160) : '')); return t ? JSON.parse(t) : {}; }))
+    .then(j => { const res = parseSda(j); res.at = new Date().toISOString(); cacheSet(key, res); if (id === liveBusy) showLive(res, lon, lat, false); })
+    .catch(err => { if (id !== liveBusy) return; out.innerHTML = `<p class="livewait">The USDA lookup didn’t work: ${esc(err.message || String(err))}. The service may be busy; try again in a minute. The built-in Napa soils still work.</p>`; });
+}
+function showLive(res, lon, lat, fromCache) {
+  const out = $('liveOut');
+  const where = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+  if (res.none) { out.innerHTML = `<p class="livewait">USDA has no mapped soil at ${where}. It may be open water, or an area the survey doesn't cover.</p>`; return; }
+  const comps = res.comps.slice(0, 5).map(c => `<li>${esc(c.name)}${c.pct != null ? ', ' + c.pct + '%' : ''}${c.major ? ' (main)' : ''}</li>`).join('');
+  const area = `${esc(res.area[1] || '')}${res.area[0] ? ' (' + esc(res.area[0]) + ')' : ''}`;
+  if (!res.pick) {
+    out.innerHTML = `<div class="soilcard"><span class="k">USDA soil survey, live</span><h3>${esc(res.muname)}</h3>
+      <p class="fine" style="margin:0">No sand, silt and clay values are recorded for this map unit, which is common for rock outcrop, water, urban land and pits.</p>
+      <dl class="facts"><dt>Spot</dt><dd>${where}</dd><dt>Survey</dt><dd>${area}</dd></dl><ul class="comps">${comps}</ul></div>`;
+    return;
+  }
+  const h = res.pick.hz, n = normalize(h.sand, h.silt, h.clay);
+  st = n; render();
+  const cls = classify(n.sand, n.silt, n.clay);
+  const frag = h.sieve10 != null ? Math.round(100 - h.sieve10) : null;
+  out.innerHTML = `<div class="soilcard"><span class="k">USDA soil survey, live${fromCache ? ' (saved copy)' : ''}</span><h3>${esc(res.muname)}</h3>
+    <span class="mix"><b class="s">${h.sand}%</b> sand · <b class="i">${h.silt}%</b> silt · <b class="c">${h.clay}%</b> clay</span>
+    <dl class="facts"><dt>Class</dt><dd class="cap">${esc(cls || 'unclassified')}</dd>
+    <dt>Soil</dt><dd>${esc(res.pick.comp.name)}${res.pick.comp.pct != null ? ', ' + res.pick.comp.pct + '% of this map unit' : ''}</dd>
+    <dt>Layer</dt><dd>${h.name ? esc(h.name) + ', ' : ''}${h.top} to ${h.bot} cm deep</dd>
+    ${frag != null && frag > 0 ? `<dt>Gravel, stone</dt><dd>About ${frag}% by weight, which texture leaves out</dd>` : ''}
+    <dt>Spot</dt><dd>${where}</dd><dt>Survey</dt><dd>${area}</dd></dl>
+    ${res.comps.length > 1 ? `<p class="fine" style="margin:0">Soils mapped together in this unit:</p><ul class="comps">${comps}</ul>` : ''}
+    <div><button type="button" id="liveShow">Show on the triangle</button></div></div>`;
+  $('liveShow').addEventListener('click', () => { st = normalize(h.sand, h.silt, h.clay); render(); showOnTriangle(); });
+}
+function setLive(on) {
+  liveOn = on; $('liveToggle').setAttribute('aria-pressed', String(on));
+  $('where').classList.toggle('livemode', on);
+  $('liveHint').textContent = on ? 'Live lookup is on: tap anywhere in California on the map. Turn it off to go back to the Napa survey dots and AVAs.' : 'Turn on live lookup, then tap anywhere in California on the map. Your browser asks the USDA soil survey (Soil Data Access) what soil is mapped at that spot and puts its top layer on the triangle.';
+}
+$('liveToggle').addEventListener('click', () => setLive(!liveOn));
+// Capture on the section, so a live tap wins over the soil-dot and AVA handlers on the map itself.
+$('where').addEventListener('click', ev => {
+  if (!liveOn || !ev.target.closest('#map')) return;
+  ev.stopPropagation();
+  const m = map.getScreenCTM(); if (!m) return;
+  const q = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m.inverse());
+  const [lon, lat] = toLonLat(q.x, q.y);
+  liveLookup(lon, lat);
+}, true);
+$('liveForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const lat = parseFloat($('liveLat').value), lon = parseFloat($('liveLon').value);
+  if (isNaN(lat) || isNaN(lon)) { $('liveOut').innerHTML = '<p class="livewait">Enter a latitude and a longitude, for example 38.4530 and -122.4380.</p>'; return; }
+  liveLookup(lon, lat);
+});
+$('liveHere').addEventListener('click', () => {
+  if (!navigator.geolocation) { $('liveOut').innerHTML = '<p class="livewait">This browser can’t share its location.</p>'; return; }
+  $('liveOut').innerHTML = '<p class="livewait">Finding your location…</p>';
+  navigator.geolocation.getCurrentPosition(p => liveLookup(p.coords.longitude, p.coords.latitude),
+    () => { $('liveOut').innerHTML = '<p class="livewait">Location wasn’t shared, so nothing was looked up.</p>'; }, { enableHighAccuracy: true, timeout: 15000 });
+});
+document.querySelectorAll('#views button').forEach(b => b.addEventListener('click', () => {
+  const v = VIEWS[b.dataset.view]; if (!v) return;
+  setVB(fitBox(v, b.dataset.view === 'ca' ? 0.02 : 0.12)); pressView(b.dataset.view);
+}));
+</script>
+
+</body></html>

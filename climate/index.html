@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Climate Influences Assessment</title>
+<meta name="description" content="A student's sketch of how a Capstone California Level 1 quiz could test causes instead of recall. Limited prototype, not official course material.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f3f4f6; --surface: #ffffff; --surface-2: #eceef2; --ink: #1b1c21; --ink-2: #565a64;
+  --line: #d5d8df; --accent: #8c1d40; --accent-soft: #f4e3e9; --good: #1d7a3b;
+  --f-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Instrument Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark; --bg: #14151a; --surface: #1d1f25; --surface-2: #272a31; --ink: #eceef2; --ink-2: #a3a7b1;
+    --line: #363942; --accent: #e9708f; --accent-soft: #3a2029; --good: #55c77a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark; --bg: #14151a; --surface: #1d1f25; --surface-2: #272a31; --ink: #eceef2; --ink-2: #a3a7b1;
+  --line: #363942; --accent: #e9708f; --accent-soft: #3a2029; --good: #55c77a;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--f-body); }
+.proto-bar{font:500 12.5px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;background:#1b1c21;color:#f3f4f6;padding:7px max(16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;align-items:center}.proto-bar a{color:#f3f4f6;font-weight:600}
+main { max-width: 760px; margin: 0 auto; padding: 28px 16px 80px; }
+h1, h2, h3 { font-family: var(--f-display); line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(1.7rem, 5vw, 2.4rem); margin: 0 0 12px; }
+h2 { font-size: 1.35rem; margin: 40px 0 10px; padding-top: 16px; border-top: 1px solid var(--line); }
+p { margin: 0 0 12px; }
+ul, ol { margin: 0 0 14px; padding-left: 1.4em; }
+li { margin: 4px 0; }
+.lede { color: var(--ink-2); }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+.tag { font-weight: 600; }
+.q { font-weight: 600; margin-top: 18px; }
+.opts { list-style: none; padding-left: 0; }
+.opts li { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+ol.reasons li { padding-left: 4px; }
+.exhibit { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 14px; margin: 0 0 14px; }
+.key { background: var(--surface-2); border-radius: 8px; padding: 10px 14px; }
+.key b { color: var(--good); }
+.note { font-size: 15px; }
+.ai { font-size: 15px; color: var(--ink-2); }
+.tablebox { overflow-x: auto; margin: 0 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 480px; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { background: var(--surface-2); font-weight: 600; }
+td.n { font-family: var(--f-mono); white-space: nowrap; }
+details { margin: 0 0 14px; }
+summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+details[open] summary { margin-bottom: 8px; }
+footer { margin-top: 48px; font-size: 13px; color: var(--ink-2); border-top: 1px solid var(--line); padding-top: 16px; }
+a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="proto-bar" role="note"><span><b>Limited prototype</b>, a student's sketch, not official course material.</span><a href="../">All Capstone wine tools</a></div>
+<main>
+<p class="eyebrow">Capstone California Level 1 · Chapter 2 · Limited prototype</p>
+<h1>Climate influences: model assessment</h1>
+<p class="lede"><b>Limited prototype.</b> A student's sketch of how a Capstone California Level 1 quiz could test causes instead of recall, built on Chapter 2, Lesson 2, "California's Major Climate Influences." It is not official course material. Items tagged <span class="tag">(beyond the course)</span> go past what the lesson teaches.</p>
+
+<h2>How to use it</h2>
+<ul>
+  <li><b>Multiple choice (items 1 to 5):</b> a self-check. Good for retrieval practice and for spotting misconceptions. None of it is AI-proof.</li>
+  <li><b>Spoken case:</b> the part that certifies understanding. Live, by voice, scored on a rubric, with a person spot-checking.</li>
+</ul>
+<p>The key and the notes on each item are folded away, so you can try the question first.</p>
+
+<h2>The outcome</h2>
+<p>Given a description or data for a California site and season, the student can explain how the <b>Pacific High</b>, the <b>California Current</b>, <b>inland heat</b> and the <b>Coast Range</b> combine to shape that site's weather, and predict what a change in one of them would do to the vines.</p>
+<p>The causal chain the course teaches:</p>
+<ol>
+  <li>The Pacific High sits offshore. It moves south in winter, which lets storms in, and north in summer, which keeps them away.</li>
+  <li>The cold California Current chills the air above it. Warm, moist air over the cold water condenses into clouds and fog.</li>
+  <li>Inland valleys heat up during the day. The rising heat draws marine air and fog in through gaps in the Coast Range.</li>
+  <li>The result is warm days and cool nights: slow, even ripening on the coast (Mediterranean) and hot summers without marine air inland (continental).</li>
+  <li>The course's twist: inland continental California has a <i>smaller</i> day-night swing than the fog-influenced coastal valleys, the opposite of the usual continental rule.</li>
+</ol>
+
+<h2>Item 1: the stalled high (two-tier, forecast exhibit)</h2>
+<p class="lede">Built from the student's own model question.</p>
+<div class="exhibit"><b>Exhibit.</b> It's mid-December. Forecasters say the high-pressure system off the coast is staying unseasonably far north and isn't expected to move for several weeks.</div>
+<p class="q">1a. Why should this worry a North Coast grape grower?</p>
+<ul class="opts">
+  <li>A. Winter storms may miss California, leaving the soil dry going into spring.</li>
+  <li>B. Heavy rain may flood the river-bottom vineyards.</li>
+  <li>C. Next summer's fog will be thinner.</li>
+  <li>D. Harvest will be rained on.</li>
+</ul>
+<p class="q">1b. Which reason best supports your answer?</p>
+<ol class="reasons">
+  <li>The high's winter move south is what lets storms reach California. Staying north, it keeps them steered away.</li>
+  <li>High pressure pulls warm, wet air up from the south.</li>
+  <li>The California Current reverses direction in winter.</li>
+  <li>The Sierra Nevada traps the high over the Central Valley.</li>
+</ol>
+<details>
+  <summary>Show the key and notes</summary>
+  <p class="key"><b>Key:</b> A with 1. Only the right pair scores.</p>
+  <p><b>Why the distractors tempt</b></p>
+  <ul class="note">
+    <li>B: the lesson covers floods right after the Pacific High, so "weather problem" pulls toward flooding. It reverses the cause.</li>
+    <li>C: mixes up the Pacific High's job (storms) with the California Current's job (fog).</li>
+    <li>D: a student who knows the high matters but not which way it moves picks the opposite season.</li>
+    <li>2 to 4: each sounds like a mechanism. 3 and 4 invent a role for a real thing from the lesson.</li>
+  </ul>
+  <p class="note"><b>Beyond the course:</b> California's 2012 to 2016 drought is widely linked to a persistent ridge of high pressure that blocked winter storms, nicknamed the "Ridiculously Resilient Ridge." A good real-world follow-up.</p>
+  <p class="ai"><b>AI resistance: low.</b> The scenario is self-contained, so pasting it into a chatbot gets the right pair. The two-tier format does cut blind guessing from 1 in 4 to 1 in 16 and shows whether the reasoning matches the answer.</p>
+</details>
+
+<h2>Item 2: two valleys in July (two-tier, data exhibit)</h2>
+<div class="exhibit"><b>Exhibit.</b> One July day in two valleys. The numbers are illustrative, not real station data.</div>
+<div class="tablebox">
+<table>
+  <thead><tr><th scope="col">Time</th><th scope="col">Valley X, 12 mi inland, opens west through a gap</th><th scope="col">Valley Y, Central Valley floor, 90 mi inland</th></tr></thead>
+  <tbody>
+    <tr><td class="n">5 AM</td><td>52°F, fog</td><td>68°F, clear</td></tr>
+    <tr><td class="n">10 AM</td><td>64°F, fog lifting</td><td>85°F, clear</td></tr>
+    <tr><td class="n">1 PM</td><td>84°F</td><td>97°F</td></tr>
+    <tr><td class="n">3 PM</td><td>90°F</td><td>100°F</td></tr>
+    <tr><td class="n">5 PM</td><td>80°F, west wind 15 mph</td><td>98°F, calm</td></tr>
+    <tr><td class="n">9 PM</td><td>62°F</td><td>84°F</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="q">2a. What best explains Valley X's late-afternoon wind?</p>
+<ul class="opts">
+  <li>A. Heat rising over the inland valleys draws cool marine air in through the gap.</li>
+  <li>B. A storm front is passing through.</li>
+  <li>C. The Pacific High has moved south.</li>
+  <li>D. Cool air is draining down from the surrounding hills.</li>
+</ul>
+<p class="q">2b. Which statement does the data support?</p>
+<ol class="reasons">
+  <li>Valley X has the larger day-night swing, 38°F against 32°F.</li>
+  <li>Valley Y has the larger swing, because continental climates always swing more.</li>
+  <li>Valley X has the smaller swing, because fog keeps its nights warm.</li>
+  <li>The two swings are about the same.</li>
+</ol>
+<details>
+  <summary>Show the key and notes</summary>
+  <p class="key"><b>Key:</b> A with 1. In Celsius the swings are about 21°C and 18°C. A 38°F <i>difference</i> is 38 × 5/9, not the conversion of 38°F as a temperature, which is the course's own Chapter 2 error.</p>
+  <p><b>Why the distractors tempt</b></p>
+  <ul class="note">
+    <li>B: wind plus a temperature drop looks like a front.</li>
+    <li>C: the student remembers "Pacific High moves" without the season.</li>
+    <li>D: hills do drain cold air downslope, but at night, not at 5 PM <span class="tag">(beyond the course)</span>.</li>
+    <li>2: the textbook continental rule. The data and the course both say otherwise. A student has to read the table, not recall a rule.</li>
+    <li>3: half-true reasoning. Fog does cut the swing on the immediate coast, but this valley's fog burns off and the afternoon gets hot.</li>
+  </ul>
+  <p class="note"><b>Beyond the course:</b> the bigger swing comes from hot afternoons followed by marine air returning at night. Right on the shoreline, where fog lingers all day, the swing is small.</p>
+  <p class="ai"><b>AI resistance: moderate, if you add two things.</b> Show the exhibit as an image or a handout rather than text, and randomize the numbers for each student (vary the highs, lows, distances and which valley has the gap). The 2b key then changes from student to student, so answers can't be shared. A chatbot can still read a photo of the table.</p>
+</details>
+
+<h2>Item 3: the missing link</h2>
+<p class="q">Inland valleys heat up during the day → ______ → marine air and fog flow in through gaps in the Coast Range. What fills the blank?</p>
+<ul class="opts">
+  <li>A. The warm air rises, and cooler, denser marine air moves in to replace it.</li>
+  <li>B. The California Current warms up and gives off fog.</li>
+  <li>C. The Pacific High moves south for the afternoon.</li>
+  <li>D. The Sierra Nevada blocks the wind and turns it back toward the coast.</li>
+</ul>
+<details>
+  <summary>Show the key and notes</summary>
+  <p class="key"><b>Key:</b> A.</p>
+  <p><b>Why the distractors tempt</b></p>
+  <ul class="note">
+    <li>B: the current is in the fog story, but its job is being cold.</li>
+    <li>C: right player, wrong timescale. The high moves with the seasons, not each afternoon.</li>
+    <li>D: the Sierra is named in the geography lesson, and "mountains block wind" is a familiar idea.</li>
+  </ul>
+  <p class="ai"><b>AI resistance: low.</b> Pure reasoning from general knowledge. Keep it as a self-check that exposes a broken chain.</p>
+</details>
+
+<h2>Item 4: what if the current were warm?</h2>
+<p class="q">Suppose the California Current were warm water instead of cold. What would most likely change first for coastal vineyards?</p>
+<ul class="opts">
+  <li>A. Less summer fog and warmer nights, so grapes ripen faster.</li>
+  <li>B. The Pacific High would move south in summer, bringing summer storms.</li>
+  <li>C. The Central Valley would start getting daily fog.</li>
+  <li>D. Nothing, because the Coast Range controls coastal temperature.</li>
+</ul>
+<details>
+  <summary>Show the key and notes</summary>
+  <p class="key"><b>Key:</b> A.</p>
+  <p><b>Why the distractors tempt</b></p>
+  <ul class="note">
+    <li>B: swaps the two influences, the most common mix-up in this lesson.</li>
+    <li>C: "warmer water means more moisture means more fog" sounds plausible, but fog forms when warm, moist air meets cold water.</li>
+    <li>D: over-learns the mountains part of Lesson 1.</li>
+  </ul>
+  <p class="note"><b>Beyond the course:</b> faster ripening on warm nights tends to mean less acid at harvest. The course's diagram says only that cool nights "regulate."</p>
+  <p class="ai"><b>AI resistance: low to moderate.</b> Counterfactuals trip up students who memorized; they don't trip up a chatbot.</p>
+</details>
+
+<h2>Item 5: planning for drought</h2>
+<p class="q">A grower plans irrigation for a new Napa vineyard expected to last 30 years. They base it on the last 10 years of rainfall. What's the main flaw?</p>
+<ul class="opts">
+  <li>A. California's records since 1862 show droughts of 5 to 10 years, and tree rings and other evidence show droughts of 100 to 200 years, so 10 years understates the risk.</li>
+  <li>B. Napa doesn't need irrigation, because the fog supplies enough water.</li>
+  <li>C. Rainfall is set by the California Current, which is stable.</li>
+  <li>D. Floods in wet years balance out droughts in dry years.</li>
+</ul>
+<details>
+  <summary>Show the key and notes</summary>
+  <p class="key"><b>Key:</b> A.</p>
+  <p><b>Why the distractors tempt</b></p>
+  <ul class="note">
+    <li>B: fog cools the vines but adds little water.</li>
+    <li>C: the current is the one "stable" thing in the lesson, and the student credits it with the wrong job.</li>
+    <li>D: the lesson pairs droughts and floods, which invites the idea that they cancel.</li>
+  </ul>
+  <p class="ai"><b>AI resistance: low.</b> Its value is that it turns the lesson's drought statistics into a decision instead of a fact to recall.</p>
+</details>
+
+<h2>The spoken case</h2>
+<p>Five to eight minutes, live, by voice, with a teacher or a chatbot interviewer. Each student gets a different site card.</p>
+<div class="exhibit"><b>Sample site card.</b> A client owns land in a valley 15 miles from the ocean. The valley opens west through a gap in the Coast Range. Most summer mornings are foggy until about 10 AM, and a west wind arrives most afternoons. July highs average around 85°F and lows around 50°F. The client wants to plant Cabernet Sauvignon.</div>
+<p><b>Prompt.</b> "Walk me through what the climate here will do to the grapes, starting from the ocean. Would you advise Cabernet? Why or why not?"</p>
+<p><b>Follow-up probes (pick two or three):</b></p>
+<ul>
+  <li>"Where does that fog actually come from?"</li>
+  <li>"Why does the wind show up in the afternoon and not the morning?"</li>
+  <li>"Would the day-night swing here be bigger or smaller than in the Central Valley? Why?"</li>
+  <li>"A forecaster says the Pacific High will stay north all winter. What changes for this vineyard?"</li>
+  <li>"What one thing would you want to measure before you advise the client?"</li>
+</ul>
+<h3>Rubric</h3>
+<div class="tablebox">
+<table>
+  <thead><tr><th scope="col">Level</th><th scope="col">What it shows</th><th scope="col">What it sounds like</th></tr></thead>
+  <tbody>
+    <tr><td><b>4. Transfers</b></td><td>The full chain, applied to this site, adjusted under the follow-ups, with trade-offs and uncertainty named</td><td>"The gap matters most. Heat inland pulls fog through it, so nights here drop to 50. That's cool for Cabernet, which needs a long warm season. I'd want to know how far up the valley the fog reaches before I'd say no."</td></tr>
+    <tr><td><b>3. Chains</b></td><td>The chain is correct from current to fog to inland draw to cool nights, and applied to the site, but the follow-ups only get restated</td><td>"The cold current makes fog, the heat pulls it in, so it's cool here. Cabernet might struggle."</td></tr>
+    <tr><td><b>2. Links</b></td><td>Correct cause-effect pairs with a gap in the chain, or one misconception</td><td>"There's fog because it's near the ocean, and fog makes it cooler."</td></tr>
+    <tr><td><b>1. Names</b></td><td>Terms without connections, or a core error such as storms in summer or fog from the rivers</td><td>"It's a Mediterranean climate with the Pacific High and the California Current."</td></tr>
+  </tbody>
+</table>
+</div>
+<h3>Scoring and checks</h3>
+<ul>
+  <li>Record every case. A person rescores a sample, for example one in five plus every borderline score.</li>
+  <li>Keep the probe list fixed so that every student faces follow-ups of similar difficulty.</li>
+  <li>Publish the rubric to students beforehand. They can see the target, but can't fake it live.</li>
+  <li>Show each student their score against the rubric, level by level, with a Report this interview button. A report sends the recording to a person to review, whether the problem was a bot glitch, an unfair follow-up or a score the student disputes. Reported cases count toward the human spot-check.</li>
+</ul>
+<p class="ai"><b>AI resistance: high, under these conditions.</b> Live voice with follow-ups is the only format here where a student can't route the question to a chatbot. Typed answers in an unproctored chat lose most of that. The weak spots are consistency between interviews and trust in a bot's score, which is why the recordings and human spot-checks matter.</p>
+
+<footer>Limited prototype by a student, sketching a more cause-based Capstone California Level 1 assessment. Not official course material. Course facts follow Chapter 2, Lesson 2; items marked "beyond the course" use outside knowledge.</footer>
+</main>
+</body>
+</html>

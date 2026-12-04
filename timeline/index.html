@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>California Winery Timeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+</head>
+<body>
+<style>.proto-bar{font:500 12.5px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;background:#1b1c21;color:#f3f4f6;padding:7px max(16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;align-items:center}.proto-bar a{color:#f3f4f6;font-weight:600}</style>
+<div class="proto-bar" role="note"><span><b>Limited prototype</b>, a student's sketch, not official course material.</span><a href="../">All Capstone wine tools</a></div>
+
+
+<style>
+/* Layout: years run down the page. Each era is a row: winery curve on the left, a drop zone for image tiles on the right.
+   The tile tray sits beside the timeline on wide screens and above it on phones. */
+:root {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --surface-2: #eceef2;
+  --ink: #1b1c21;
+  --ink-2: #565a64;
+  --line: #d5d8df;
+  --accent: #8c1d40;
+  --accent-soft: #f4e3e9;
+  --course: #a35f00;
+  --good: #1d7a3b;
+  --bad: #b3261e;
+  --hatch: #d9dce3;
+  --f-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Instrument Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --curve-w: 92px;
+}
+@media (min-width: 760px) { :root { --curve-w: 230px; } }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14151a; --surface: #1d1f25; --surface-2: #272a31; --ink: #eceef2; --ink-2: #a3a7b1;
+    --line: #363942; --accent: #e9708f; --accent-soft: #3a2029; --course: #e3a646;
+    --good: #55c77a; --bad: #ff7a70; --hatch: #2e3139; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14151a; --surface: #1d1f25; --surface-2: #272a31; --ink: #eceef2; --ink-2: #a3a7b1;
+  --line: #363942; --accent: #e9708f; --accent-soft: #3a2029; --course: #e3a646;
+  --good: #55c77a; --bad: #ff7a70; --hatch: #2e3139; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 96px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 20px; }
+h1, h2 { font-family: var(--f-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.3rem); line-height: 1.1; font-weight: 700; }
+h2 { font-size: 1.15rem; font-weight: 700; }
+p { margin: 0; }
+.lede { color: var(--ink-2); max-width: 66ch; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+header { display: grid; gap: 8px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.scorebar { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; font-size: 14px; color: var(--ink-2); }
+.scorebar strong { font-family: var(--f-mono); font-variant-numeric: tabular-nums; color: var(--ink); font-size: 1.05rem; font-weight: 500; }
+
+/* main split */
+.split { display: grid; gap: 20px; align-items: start; }
+@media (min-width: 1000px) { .split { grid-template-columns: minmax(0, 1fr) 320px; } .tray-panel { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); max-height: calc(100vh - 24px); overflow-y: auto; order: 2; } }
+
+/* tiles */
+.tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.tile {
+  font: inherit; text-align: left; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 10px; padding: 0; overflow: hidden; display: grid; grid-template-rows: auto 1fr; cursor: grab;
+  touch-action: manipulation; user-select: none; min-width: 0;
+}
+.tile:hover { border-color: var(--accent); }
+.tile[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.tile .cap { padding: 8px 10px 10px; font-size: 13.5px; line-height: 1.35; }
+.pic { aspect-ratio: 4 / 3; max-width: 100%; background: var(--bg); display: grid; place-items: center; color: var(--ink-2); border-bottom: 1px solid var(--line); }
+.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pic svg { width: 34%; height: auto; opacity: .55; }
+.tray-empty { color: var(--ink-2); font-size: 14px; }
+.hint { font-size: 14px; color: var(--ink-2); }
+
+/* timeline */
+.tl-panel { padding: 0; overflow: hidden; gap: 0; }
+.tl-head {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 4; background: var(--surface); border-bottom: 1px solid var(--line);
+  display: grid; grid-template-columns: var(--curve-w) minmax(0, 1fr); font-family: var(--f-mono); font-size: 11px; color: var(--ink-2);
+}
+.tl-head .axis { position: relative; height: 34px; border-right: 1px solid var(--line); }
+.tl-head .axis span { position: absolute; bottom: 4px; transform: translateX(-50%); white-space: nowrap; }
+.tl-head .axis .ttl { top: 3px; bottom: auto; left: 8px; transform: none; color: var(--accent); }
+.tl-head .zone-h { padding: 6px 12px; align-self: end; }
+.tl { position: relative; }
+.tl svg.curve { position: absolute; left: 0; top: 0; width: var(--curve-w); height: 100%; overflow: visible; z-index: 2; }
+.tl svg text { font-family: var(--f-mono); font-size: 10.5px; fill: var(--ink-2); }
+.row { display: grid; grid-template-columns: var(--curve-w) minmax(0, 1fr); border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row .gut { border-right: 1px solid var(--line); }
+.row:nth-child(even) .gut { background: var(--surface-2); }
+.zone { padding: 10px 12px 12px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.zone .yrs { font-family: var(--f-mono); font-size: 13px; color: var(--accent); font-weight: 500; font-variant-numeric: tabular-nums; }
+.zone .anc { font-size: 14px; }
+.row.armed .zone { cursor: pointer; background: repeating-linear-gradient(135deg, transparent 0 10px, var(--accent-soft) 10px 12px); }
+.row.over .zone, .row.flash .zone { background: var(--accent-soft); }
+.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.placed { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.ptile { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: grid; min-width: 0; font-size: 12.5px; line-height: 1.3; }
+.ptile .cap { padding: 6px 8px 8px; display: grid; gap: 4px; }
+.mk { font-family: var(--f-mono); font-size: 11.5px; }
+.ok { color: var(--good); } .no { color: var(--bad); }
+.tries { font-family: var(--f-mono); font-size: 11px; color: var(--ink-2); }
+.tile .tries { display: block; padding: 0 8px 6px; }
+.opt.out { opacity: .5; cursor: not-allowed; text-decoration: line-through; }
+.ptile button { font: inherit; font-size: 12px; background: none; border: 0; color: var(--accent); text-decoration: underline; cursor: pointer; padding: 0; justify-self: start; }
+
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); padding: 8px 10px; border-radius: 6px; font-size: 13px; line-height: 1.35; max-width: 250px; z-index: 6; }
+.tip b { font-family: var(--f-mono); font-weight: 500; }
+
+/* placing bar */
+.placing {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: var(--ink); color: var(--bg);
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  display: flex; gap: 12px; align-items: center; justify-content: space-between; font-size: 14px;
+}
+.placing p { min-width: 0; }
+.placing button { font: inherit; font-weight: 600; border-radius: 8px; padding: 7px 12px; border: 1px solid var(--bg); background: transparent; color: var(--bg); cursor: pointer; flex: none; }
+
+.btn { font: inherit; font-weight: 600; font-size: 14px; border-radius: 8px; padding: 9px 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tile:focus-visible, .btn:focus-visible, .opt:focus-within, .placing button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.sheet-back { position: fixed; inset: 0; background: rgb(10 10 14 / .45); z-index: 20; display: grid; align-items: end; justify-items: center; }
+@media (min-width: 700px) { .sheet-back { align-items: center; } }
+.sheet {
+  background: var(--surface); color: var(--ink); width: min(560px, 100%); max-height: 88vh; overflow-y: auto;
+  border-radius: 14px 14px 0 0; padding: 18px max(18px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+  display: grid; gap: 12px; border: 1px solid var(--line);
+}
+@media (min-width: 700px) { .sheet { border-radius: 14px; } }
+.sheet h3 { font-family: var(--f-display); font-size: 1.2rem; margin: 0; text-wrap: balance; }
+.sheet .where { font-size: 14px; color: var(--ink-2); }
+.sheet .where b { font-family: var(--f-mono); color: var(--accent); font-weight: 500; }
+.opts { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
+.opts legend { font-weight: 600; margin-bottom: 4px; padding: 0; }
+.opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.opt input { margin-top: 4px; accent-color: var(--accent); }
+.opt.right { border-color: var(--good); }
+.opt.wrong { border-color: var(--bad); }
+.verdict { display: grid; gap: 6px; padding: 12px; border-radius: 8px; background: var(--surface-2); }
+.verdict .v { font-weight: 600; }
+.why { font-size: 14px; }
+.beyond { font-size: 12px; font-family: var(--f-mono); color: var(--ink-2); }
+details summary { cursor: pointer; font-weight: 600; }
+.tablebox { overflow-x: auto; margin-top: 10px; }
+table { border-collapse: collapse; font-size: 13px; min-width: 560px; width: 100%; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.n { font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.notes { display: grid; gap: 8px; max-width: 72ch; font-size: 14px; }
+.notes ul, .sources { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.sources { font-size: 13px; color: var(--ink-2); }
+a { color: var(--accent); }
+.ghost { position: fixed; pointer-events: none; z-index: 30; opacity: .92; width: 150px; transform: translate(-50%, -105%); box-shadow: 0 6px 18px rgb(0 0 0 / .25); }
+footer { font-size: 12px; color: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) { .tile, .row .zone { transition: background-color .15s, border-color .15s; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Capstone California Level 1 · Chapter 1 · Limited prototype</p>
+    <h1>California Winery Timeline</h1>
+    <p class="lede"><b>A student's sketch of a more interactive history exercise. It is not official course material. Pictures come from Wikimedia Commons, credited at the bottom of the page.</b></p>
+    <p class="lede">Years run down the page. Each row is an era set by world and California events, and the line beside it is the number of wineries in California. Place each person or wine event in its era, then say why it goes there. Both have to be right. You get three tries per tile: 3 points on the first try, 2 on the second, 1 on the third.</p>
+    <div class="scorebar" aria-live="polite">
+      <span>Points <strong id="sPts">0 / 60</strong></span>
+      <span>First try <strong id="sFirst">0</strong></span>
+      <span>Finished <strong id="sDone">0 / 20</strong></span>
+      <button class="btn" id="reset" type="button">Start over</button>
+    </div>
+  </header>
+
+  <div class="split">
+    <section class="panel tray-panel" aria-labelledby="trayH">
+      <h2 id="trayH">To place</h2>
+      <p class="hint">Tap a tile, then tap its era. On a computer you can drag tiles onto the timeline.</p>
+      <div class="tray" id="tray"></div>
+    </section>
+
+    <section class="panel tl-panel" aria-labelledby="tlH">
+      <h2 id="tlH" style="padding:14px 14px 6px">Timeline</h2>
+      <div class="legend" aria-hidden="true" style="padding:0 14px 12px">
+        <span><svg width="12" height="26"><line x1="6" y1="1" x2="6" y2="25" stroke="var(--accent)" stroke-width="2"/><circle cx="6" cy="13" r="4" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/></svg>California count</span>
+        <span><svg width="12" height="26"><line x1="6" y1="1" x2="6" y2="25" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 4"/></svg>No count for those years</span>
+        <span><svg width="14" height="12"><circle cx="7" cy="6" r="4" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/></svg>Other counts</span>
+        <span><svg width="14" height="14"><rect x="3" y="3" width="8" height="8" transform="rotate(45 7 7)" fill="var(--course)"/></svg>Course figures</span>
+        <span><svg width="14" height="12"><path d="M1 1 L12 6 L1 11 Z" fill="var(--ink)"/></svg>Your placed events, at their true year</span>
+      </div>
+      <div class="tl-head" aria-hidden="true">
+        <div class="axis" id="axis"></div>
+        <div class="zone-h">Era and its anchor events</div>
+      </div>
+      <div class="tl" id="tl">
+        <svg class="curve" id="curve" role="img" aria-labelledby="curveTitle"><title id="curveTitle">Number of California wineries over time, drawn down the page beside the eras</title></svg>
+        <div id="rows"></div>
+        <div class="tip" id="tip" hidden></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="thinkH">
+    <h2 id="thinkH">Read the curve</h2>
+    <div class="notes">
+      <p><b>Why did recovery after Repeal take about 40 years?</b> Wineries jump to as many as 800 within a year of Repeal, then fall to about 230 by 1965, and only pass 1,000 again around 2000. Find two causes in the eras between 1933 and 1966.</p>
+      <details>
+        <summary>Clues from the course</summary>
+        <ul>
+          <li>Ch1: after Repeal, tastes had shifted to sweet fortified wine and cheap blends.</li>
+          <li>Ch9: Gallo was founded in 1933 and grew on jug and fruit wines, then in 1960 moved toward dry table wine as Americans began drinking wine with meals.</li>
+          <li>Ch1 and Ch9: Mondavi's 1966 winery was the first new one in Napa since the late 1930s.</li>
+          <li>Ch7: Repeal handed control of alcohol sales to the states, which built the three-tier system.</li>
+        </ul>
+      </details>
+      <p><b>Check the course's numbers.</b> The course says California had 2,500+ wineries in 1919 and fewer than 100 by 1933. The sources below give those as figures for the whole United States. California's own counts are lower: roughly 700 to 1,000 before Prohibition and about 140 at Repeal.</p>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="dataH">
+    <h2 id="dataH">About the data</h2>
+    <div class="notes">
+      <ul>
+        <li>Each era row stretches to fit its tiles, so the time scale changes from row to row. Compare counts across rows, and judge how fast they change within a row.</li>
+        <li>No source I could reach gives a statewide winery count before 1900, for 1920 to 1932, for 1945 to 1959, or for 1980. Those stretches are a gap or a dashed line, not estimates. For Napa alone, one history gives more than 40 wineries in 1880 and almost 200 by 1890.</li>
+        <li>The course says that by 1980 the winery count was back to its 1880s level. Neither number is given in the course, and I found neither.</li>
+        <li>Sources count different things: bonded wineries, federal licenses (which can include brands without their own building), or physical wineries. That's why 2017 has two values, and probably part of why the count doubles between 2000 and 2004.</li>
+        <li>Years marked "about" are approximate in the source. The 1919 and 1944 points are placed at a year the source implies but doesn't state.</li>
+      </ul>
+      <details>
+        <summary>Show the data table</summary>
+        <div class="tablebox"><table id="dataTable"><thead><tr><th>Year</th><th>Wineries</th><th>Kind</th><th>Source and note</th></tr></thead><tbody></tbody></table></div>
+      </details>
+      <ol class="sources" id="sources"></ol>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="picH">
+    <h2 id="picH">Picture credits</h2>
+    <div class="notes">
+      <p>Every picture comes from Wikimedia Commons and is in the public domain or under the Creative Commons license named with it. Where a picture was cropped or resized for its tile, the credit says so. The credits name years, so they are folded away until you open them.</p>
+      <details>
+        <summary>Show picture credits (20)</summary>
+        <ol class="sources">
+        <li><b>Mission San Gabriel, painted in 1832.</b> Ferdinand Deppe. <a href="https://creativecommons.org/publicdomain/mark/1.0/" target="_blank" rel="noopener">Public domain</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:San_Gabriel_Mission_circa_1832.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>El Aliso, the great sycamore that gave Vignes’ Los Angeles estate its name, in 1870.</b> Unknown author. <a href="https://creativecommons.org/publicdomain/mark/1.0/" target="_blank" rel="noopener">Public domain</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:El_Aliso_Tree_1870.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>Mariano Guadalupe Vallejo, about 1880–85.</b> I. W. Taber. <a href="https://creativecommons.org/publicdomain/mark/1.0/" target="_blank" rel="noopener">Public domain</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:Mariano_Guadalupe_Vallejo.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>“Buena Vista Ranche, Sonoma County”, Haraszthy’s home among his vines, engraving from his 1862 book Grape Culture, Wines, and Wine-Making.</b> From Agoston Haraszthy’s book (Harper, 1862), via Internet Archive Book Images. <a href="https://www.flickr.com/commons/usage/" target="_blank" rel="noopener">Public domain (no known copyright restrictions)</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:Grape_culture,_wines,_and_wine-making._-_With_notes_upon_agriculture_and_horti-culture._(1862)_(14765837815).jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>Ágoston Haraszthy, who brought the European cuttings back in 1861.</b> Unknown author. <a href="https://creativecommons.org/publicdomain/mark/1.0/" target="_blank" rel="noopener">Public domain</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:Portrait_of_the_Hungarian_Count_Agoston_Haraszthy_(cropped).jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>“The Phylloxera, a true gourmet, finds out the best vineyards”, Punch cartoon, 1890.</b> Edward Linley Sambourne. <a href="https://creativecommons.org/publicdomain/mark/1.0/" target="_blank" rel="noopener">Public domain</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:Phylloxera_cartoon.png" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>Eugene W. Hilgard, the UC professor who led the state’s wine research.</b> Unknown author (Bancroft Library, UC Berkeley). <a href="https://creativecommons.org/publicdomain/mark/1.0/" target="_blank" rel="noopener">Public domain</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:Eugene_W._Hilgard.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>Winehaven on San Francisco Bay, the huge winery the California Wine Association opened in 1907 (photo 2008), cropped and resized.</b> Sanfranman59. <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:Winehaven_(Richmond,_CA).JPG" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>A 1927 San Francisco ad, quoted in The American Mercury, from the makers of “the famous California Grape Brick”: the juice “will, of course, ferment”.</b> The American Mercury (1927). <a href="https://creativecommons.org/publicdomain/mark/1.0/" target="_blank" rel="noopener">Public domain</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:Vine-Glo_advertisement.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>A gallon jug of Gallo’s “Cream of California” claret on a Louisiana table, January 1941 (detail).</b> Marion Post Wolcott, Farm Security Administration. <a href="https://creativecommons.org/publicdomain/mark/1.0/" target="_blank" rel="noopener">Public domain</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:Wine_Bottle_Cream_of_California_Claret,_Delacroix_Louisiana_1941.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>Beaulieu Vineyard in Rutherford, where Tchelistcheff made wine from 1938 (photo 2006), resized.</b> Geographer (English Wikipedia). <a href="https://creativecommons.org/licenses/by/1.0/" target="_blank" rel="noopener">CC BY 1.0</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:Beaulieu_Vineyard.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>The Charles Krug Winery in St. Helena (photo 2011), resized.</b> Sanfranman59. <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:Charles_Krug_Winery,_2800_St._Helena_Hwy.,_St._Helena,_CA_10-16-2011_3-26-34_PM.JPG" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>The To-Kalon Vineyard at the Robert Mondavi Winery in Oakville, opened in 1966 (photo 2003), resized.</b> Greg Dunham. <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:Robert_Mondavi_winery.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>A bottle of 1973 Chateau Montelena Chardonnay on display at the winery (photo 2005), cropped and resized.</b> ayako. <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:1973_Judgement_of_Paris_Chateau_Montelena.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>Later bottles from Chateau Montelena and Ridge, two California wineries in the 1976 Paris tasting (photo 2009), cropped and resized.</b> Naotake Murayama. <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:California_Wine_assortment_including_two_JoP_wineries-Ridge_%26_Montelena.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>The Opus One winery in Oakville, finished in 1991 for the Mondavi and Rothschild partnership (photo 2006), cropped and resized.</b> Jim Gateley. <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:Opus_One_Winery,_Oakville,_CA_-_panoramio.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>Phylloxera galls on the underside of a grape leaf, at the Geisenheim research institute in Germany (photo 2003), resized.</b> Joachim Schmid, Geisenheim. <a href="https://creativecommons.org/licenses/by/3.0/de/deed.en" target="_blank" rel="noopener">CC BY 3.0 DE</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:Reblaus_Blattgallen.JPG" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>A glass of red wine, the drink at the center of the &quot;French Paradox&quot; story (photo 2008), cropped and resized.</b> Davide Restivo. <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener">CC BY-SA 2.0</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:A_glass_of_red_wine.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>A bunch of Cabernet Sauvignon grapes, here in Bordeaux, France, the grape&#x27;s home region (photo 2010), resized.</b> Christophe Eyquem. <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:Grappe_de_raisin_cabernet_sauvignon.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        <li><b>Smoke from the October 2017 wildfires over the hills of Sonoma County, seen from a National Guard helicopter, cropped and resized.</b> Capt. Will Martin, California National Guard. <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>. Source: <a href="https://commons.wikimedia.org/wiki/File:Sonoma_County_Fires_(37445342610).jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</li>
+        </ol>
+      </details>
+    </div>
+  </section>
+
+  <footer>Limited prototype by a student, sketching a more interactive Capstone California Level 1 history exercise. Not official course material. Facts about people and events follow the course where it has them; items marked "beyond the course" use outside history. Pictures are from Wikimedia Commons under the public domain or Creative Commons licenses; see Picture credits above.</footer>
+</div>
+
+<div class="placing" id="placing" hidden>
+  <p id="placingText"></p>
+  <button type="button" id="placingCancel">Cancel</button>
+</div>
+
+<div class="sheet-back" id="sheetBack" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div>
+</div>
+
+<script>
+(function () {
+  const SRC = {
+    course: { t: 'Capstone California Level 1, Ch1 "A Brief History of California Wine" and Ch11 "Key Statistics".' },
+    wiki: { t: 'Wikipedia, "California wine".', u: 'https://en.wikipedia.org/wiki/California_wine' },
+    gemello: { t: 'Gemello (Substack), "How Prohibition Scrambled California’s Wine Legacy". Cites Sullivan, A Companion to California Wine (1998); Taber, Judgment of Paris (2005); Wine Business Monthly (Feb 2025).', u: 'https://gemello.substack.com/p/how-prohibition-scrambled-californias' },
+    pbs: { t: 'PBS SoCal, "Celebrate Repeal Day by Learning About California’s Wine History" (Dec 2014).', u: 'https://www.pbssocal.org/food-discovery/food/celebrate-repeal-day-by-learning-about-californias-wine-history' },
+    cdfa: { t: 'CDFA and UC Davis, "Grapevine Production in California", fertilization guidelines (2016).', u: 'https://apps1.cdfa.ca.gov/FertilizerResearch/docs/grapevine_Production_CA.pdf' },
+    ucd: { t: 'UC Davis Library, "A short history on wine making in California" (2016).', u: 'https://library.ucdavis.edu/news/short-history-wine-making-california/' },
+    wci: { t: 'The Wine Cellar Insider, "California Wine History from Early Plantings in 1800s to Today".', u: 'https://www.thewinecellarinsider.com/california-wine/california-wine-history-from-early-plantings-in-1800s-to-today/' },
+    giannini: { t: 'Alston, Lapsley and Sambucci, "Grape and Wine Production in California", UC Giannini Foundation (2020), citing U.S. Treasury TTB.', u: 'https://s.giannini.ucop.edu/uploads/pub/2021/01/21/chapter_8_grapewine_production_2020_cRMPBgj.pdf' },
+    wv: { t: 'Wines & Vines counts, quoted on The Wine Gourd, "The number of wineries in the USA" (2018).', u: 'http://winegourd.blogspot.com/2018/09/the-number-of-wineries-in-usa.html' }
+  };
+  const SRC_ORDER = ['course', 'wiki', 'gemello', 'pbs', 'cdfa', 'ucd', 'wci', 'giannini', 'wv'];
+
+  // kind: line = on the California curve; other = off-line count; course = course figure
+  const DATA = [
+    { y: 1900, v: 800, about: true, kind: 'line', s: 'wiki', n: 'About 800 wineries at the turn of the century.' },
+    { y: 1910, v: 1000, about: true, kind: 'line', s: 'gemello', n: 'About 1,000 wineries, "nine years earlier" than 1919.' },
+    { y: 1919, v: 713, kind: 'line', s: 'pbs', n: '713 pre-Prohibition wineries. The source gives no year; plotted at 1919.' },
+    { y: 1933, v: 140, kind: 'line', s: 'wiki', n: '140 wineries still operating at Repeal.' },
+    { y: 1934, v: 800, kind: 'line', s: 'gemello', n: 'As many as 800 bonded wineries by the end of 1934.' },
+    { y: 1934, v: 400, kind: 'other', s: 'cdfa', n: 'More than 400 wineries listed in 1934.' },
+    { y: 1944, v: 465, kind: 'line', s: 'gemello', n: '465 "a decade later" than 1934 (cites Taber).' },
+    { y: 1960, v: 271, kind: 'line', s: 'ucd', n: '271 by 1960. The page doesn’t say outright that this is California only.' },
+    { y: 1965, v: 227, kind: 'line', s: 'gemello', n: '227 bonded wineries, the low point since Repeal (cites Sullivan).' },
+    { y: 1965, v: 232, kind: 'other', s: 'wci', n: '232 wineries.' },
+    { y: 1970, v: 300, kind: 'line', s: 'gemello', n: '300 wineries.' },
+    { y: 1975, v: 330, about: true, kind: 'line', s: 'cdfa', n: 'Approximately 330 wineries.' },
+    { y: 1985, v: 712, kind: 'line', s: 'wci', n: '712 producers.' },
+    { y: 1990, v: 700, about: true, kind: 'line', s: 'gemello', n: 'About 700 bonded wineries.' },
+    { y: 1995, v: 944, kind: 'line', s: 'wci', n: '944 producers.' },
+    { y: 2000, v: 1000, about: true, kind: 'line', s: 'gemello', n: 'Passed 1,000 bonded wineries, first time since about 1910.' },
+    { y: 2004, v: 2059, kind: 'line', s: 'giannini', n: '2,059 licensed wineries (TTB).' },
+    { y: 2005, v: 2275, kind: 'line', s: 'wci', n: '2,275 producers.' },
+    { y: 2006, v: 2500, about: true, kind: 'line', s: 'cdfa', n: 'Almost 2,500 wineries.' },
+    { y: 2010, v: 2900, about: true, kind: 'line', s: 'gemello', n: 'About 2,900 (Wine Institute figure).' },
+    { y: 2013, v: 3674, kind: 'line', s: 'wv', n: '3,674 wineries.' },
+    { y: 2017, v: 4202, kind: 'line', s: 'wv', n: '4,202 wineries, early 2017.' },
+    { y: 2017, v: 4661, kind: 'other', s: 'giannini', n: '4,661 federal licenses (TTB), a broader count.' },
+    { y: 2024, v: 4060, kind: 'line', s: 'gemello', n: '4,060 bonded wineries (cites Wine Business Monthly).' },
+    { y: 2025, v: 4864, kind: 'other', s: 'wiki', n: '4,864 as of January 2025. Wikipedia doesn’t say how it counts.' },
+    { y: 1919, v: 2500, kind: 'course', us: true, s: 'course', n: 'Course: 2,500+ wineries in 1919. Outside sources give this as the U.S. total.' },
+    { y: 1933, v: 100, kind: 'course', us: true, s: 'course', n: 'Course: fewer than 100 by Repeal. Outside sources give this as the U.S. figure; California had about 140.' },
+    { y: 2019, v: 4500, kind: 'course', s: 'course', n: 'Course (Ch11): 4,500 wineries in 2019.' }
+  ];
+
+  const ERAS = [
+    { id: 'e0', a: 1769, b: 1821, yrs: 'Before 1821', anc: 'Spanish rule. U.S. independence declared, 1776.' },
+    { id: 'e1', a: 1821, b: 1848, yrs: '1821–1848', anc: 'Mexico wins independence from Spain, 1821.' },
+    { id: 'e2', a: 1848, b: 1861, yrs: '1848–1861', anc: 'Gold found at Sutter’s Mill and the U.S. takes California, 1848. Statehood, 1850.' },
+    { id: 'e3', a: 1861, b: 1869, yrs: '1861–1869', anc: 'U.S. Civil War begins, 1861.' },
+    { id: 'e4', a: 1869, b: 1906, yrs: '1869–1906', anc: 'Transcontinental railroad completed, 1869. Panic of 1893.' },
+    { id: 'e5', a: 1906, b: 1920, yrs: '1906–1920', anc: 'San Francisco earthquake and fire, 1906. World War I, 1914–18.' },
+    { id: 'e6', a: 1920, b: 1933, yrs: '1920–1933', anc: 'National Prohibition takes effect, January 1920. Great Depression begins, 1929.' },
+    { id: 'e7', a: 1933, b: 1941, yrs: '1933–1941', anc: 'Repeal: the 21st Amendment, December 1933.' },
+    { id: 'e8', a: 1941, b: 1945, yrs: '1941–1945', anc: 'The U.S. enters World War II, December 1941.' },
+    { id: 'e9', a: 1945, b: 1969, yrs: '1945–1969', anc: 'World War II ends, 1945. Postwar boom.' },
+    { id: 'e10', a: 1969, b: 1976, yrs: '1969–1976', anc: 'Apollo 11 lands on the Moon, 1969.' },
+    { id: 'e11', a: 1976, b: 1989, yrs: '1976–1989', anc: 'U.S. Bicentennial, 1976.' },
+    { id: 'e12', a: 1989, b: 2008, yrs: '1989–2008', anc: 'Berlin Wall falls, 1989.' },
+    { id: 'e13', a: 2008, b: 2020, yrs: '2008–2020', anc: 'Great Recession, 2008.' },
+    { id: 'e14', a: 2020, b: 2027, yrs: '2020 on', anc: 'COVID-19 pandemic, 2020.' }
+  ];
+
+  // r[0] is the right reason; display order is shuffled.
+  const ITEMS = [
+    { id: 'missions', t: 'Franciscan missions plant California’s first vineyards', y: 1775, yl: '1769 on', era: 'e0',
+      r: ['Priests needed wine for Mass, and the supply line from Mexico was too long to rely on shipped wine.', 'Gold miners created a market for wine.', 'The railroad brought European vine cuttings west.'],
+      x: 'Course: Serra’s chain of missions and forts ran from San Diego to Sonoma, 1769–1826, and the oldest winery was at Mission San Gabriel. Listán Prieto from the Canary Islands became the Mission grape.' },
+    { id: 'vignes', t: 'Jean-Louis Vignes plants imported French vines in Los Angeles', y: 1833, yl: '1830s', era: 'e1',
+      r: ['Mexico opened California to foreign settlers and trade, so an immigrant from Bordeaux could buy land and bring in other varieties.', 'Phylloxera had killed the mission vineyards, so new vines were needed.', 'Statehood gave settlers secure land titles.'],
+      x: 'Spain had kept foreigners out; Mexico let them settle. The course says vinifera reached Southern California in the 1830s, but the Mission grape is also vinifera. What arrived were French varieties.' },
+    { id: 'vallejo', t: 'Mariano Vallejo takes over the Sonoma mission vineyard', y: 1836, yl: '1830s', era: 'e1',
+      r: ['Mexico secularized the missions in the 1830s, so their land and vines passed to Californio leaders.', 'The Gold Rush made Sonoma land valuable.', 'The U.S. Army seized the missions during the Mexican-American War.'],
+      x: 'Secularization, from 1834, broke up the mission estates. In Sonoma, General Vallejo took over the mission vineyard and became the area’s first big private grower.', beyond: true },
+    { id: 'buenavista', t: 'Haraszthy founds Buena Vista in Sonoma', y: 1857, yl: '1856–57', era: 'e2',
+      r: ['The Gold Rush turned San Francisco into a city of thirsty newcomers, and Sonoma was close to it.', 'The railroad made it possible to ship Sonoma wine to East Coast cities.', 'The legislature had just paid him to import European vines.'],
+      x: 'Course: San Francisco grew to 25,000 people in one year. Haraszthy arrived in San Diego in 1849, then moved north toward that market.' },
+    { id: 'cuttings', t: 'Haraszthy brings back 100,000+ vine cuttings from Europe', y: 1861, yl: '1861', era: 'e3',
+      r: ['California’s legislature commissioned him to find better grape varieties than the Mission grape.', 'Phylloxera had wiped out California’s vineyards, which had to be replanted.', 'The Civil War cut California off from Eastern wine.'],
+      x: 'Course: appointed commissioner in 1861 (the Ch9 lesson says 1860); he returned with 100,000+ cuttings of 300 to 350 varieties. The Civil War starting that year was a coincidence, and the state never paid him back.' },
+    { id: 'phylloxera', t: 'Phylloxera is found in California vineyards', y: 1872, yl: '1870s', era: 'e4',
+      r: ['Fast-growing trade in vines and cuttings carried an American root louse into vineyards of European vines with no resistance.', 'Neglected vineyards during Prohibition let pests spread.', 'Rain after the 1906 earthquake spread the insect.'],
+      x: 'Course: found in Napa in 1872; by 1900 fewer than half of California’s vineyards remained. The fix was grafting onto American rootstock (Hussmann, 1873). The missing pre-1900 counts hide this crash on the curve.' },
+    { id: 'hilgard', t: 'The state funds wine research at UC, led by Eugene Hilgard', y: 1880, yl: '1880', era: 'e4',
+      r: ['Phylloxera and badly made wine threatened the industry, so the legislature paid for science.', 'Repeal created demand for trained winemakers.', 'The Gold Rush brought scientists west.'],
+      x: 'The 1880 law funded viticulture research at the University of California and created the Board of State Viticultural Commissioners. Hilgard pushed clean cellars and matching vines to sites.', beyond: true },
+    { id: 'cwa', t: 'The California Wine Association forms', y: 1894, yl: '1894', era: 'e4',
+      r: ['The Panic of 1893 and a glut of wine crashed prices, so merchants merged to control supply and price.', 'The railroad had just opened Eastern markets.', 'Prohibition forced wineries to combine.'],
+      x: 'San Francisco merchants combined in 1894 and came to control much of the state’s wine before Prohibition.', beyond: true },
+    { id: 'bricks', t: 'Growers ship grapes east and "grape bricks" sell in stores', y: 1925, yl: '1920s', era: 'e6',
+      r: ['The law let households make a limited amount of "fruit juice" at home, so demand for shippable grapes soared.', 'Wartime rationing made liquor scarce.', 'The 1906 earthquake destroyed San Francisco’s wineries.'],
+      x: 'Course: home winemaking was allowed in small quantities, and yeast and dried-must kits kept the business alive. Growers replanted to thick-skinned grapes that survived the train trip.' },
+    { id: 'gallo', t: 'E. & J. Gallo is founded in Modesto', y: 1933, yl: '1933', era: 'e7',
+      r: ['Repeal made wine legal to sell again, and buyers wanted cheap, sweet fortified wine.', 'Postwar prosperity created demand for fine table wine.', 'The Paris tasting made California wine fashionable.'],
+      x: 'Course: Gallo began the year of Repeal and made its fortune on jug, "pop" and fruit wines. On the curve, wineries jump from about 140 to as many as 800 within a year.' },
+    { id: 'tchelistcheff', t: 'Beaulieu Vineyard hires André Tchelistcheff', y: 1938, yl: '1938', era: 'e7',
+      r: ['After Repeal most California wine was poorly made, and Georges de Latour wanted French-trained science to make fine Cabernet.', 'Phylloxera had returned and Beaulieu needed a pest expert.', 'The Paris tasting proved Napa could compete, so wineries hired Europeans.'],
+      x: 'Course: he brought cellar hygiene, temperature-controlled fermentation and controlled malolactic fermentation, and his Private Reserve Cabernet became Napa’s benchmark.' },
+    { id: 'krug', t: 'The Mondavi family buys Charles Krug in St. Helena', y: 1943, yl: '1943', era: 'e8',
+      r: ['With European wine cut off and spirits scarce in wartime, California wine sold well and wineries changed hands.', 'Repeal had just made wineries legal to buy.', 'The Paris tasting raised Napa land prices.'],
+      x: 'Course: the Mondavis bought Krug in 1943; Jacob Beringer had run its cellar in 1870. The wartime market is outside the course.', beyond: true },
+    { id: 'mondavi', t: 'Robert Mondavi opens his winery in Oakville', y: 1966, yl: '1966', era: 'e9',
+      r: ['Postwar prosperity and travel were turning Americans toward dry table wine with meals, and Mondavi bet on fine wine to match.', 'Repeal had just reopened the market.', 'The "French Paradox" report boosted red wine sales.'],
+      x: 'Course: the first new Napa winery since the late 1930s. Gallo’s 1960 move to dry table wine (Ch9) shows the same change in taste. The curve is near its low here.' },
+    { id: 'wines1973', t: 'The 1973 Montelena Chardonnay and Stag’s Leap Cabernet are made', y: 1973, yl: '1973', era: 'e10',
+      r: ['Winemakers trained in the Tchelistcheff tradition were using clean, temperature-controlled methods. Mike Grgich made the Montelena.', 'The Bicentennial inspired wineries to make special wines.', 'Replanting after phylloxera’s return gave them young, healthy vines.'],
+      x: 'Course: Tchelistcheff mentored Grgich. Wine is judged years after harvest, so these 1973 wines come before the 1976 tasting.' },
+    { id: 'paris', t: 'The Judgment of Paris tasting', y: 1976, yl: '1976', era: 'e11',
+      r: ['Steven Spurrier staged it to celebrate the U.S. Bicentennial, and the French judges picked California wines.', 'California’s winery count had already passed its pre-Prohibition level.', 'The Great Recession made French wine too expensive.'],
+      x: 'Course: set up "to celebrate the 200th birthday of the USA". Afterward came a rush to buy land, plant and open wineries. Watch the curve climb.' },
+    { id: 'opus', t: 'Mondavi and Baron Philippe de Rothschild launch Opus One', y: 1979, yl: '1979', era: 'e11',
+      r: ['The Paris result made Napa credible to Bordeaux’s elite, so a first-growth owner partnered with a Napa winery.', 'Rothschild needed new land after phylloxera hit Bordeaux.', 'The Great Recession made Napa land cheap.'],
+      x: 'Course Ch9 says 1980; the agreement and first vintage date to 1979. Either way it follows Paris.' },
+    { id: 'phylloxera2', t: 'A new form of phylloxera spreads through vineyards', y: 1986, yl: '1986', era: 'e11',
+      r: ['Many vines planted in the 1970s boom were on AxR#1, a rootstock that was half vinifera and not truly resistant.', 'Vineyards planted during Prohibition had never been grafted.', 'Wildfire smoke weakened the vines.'],
+      x: 'Course: found in 1986, it devastated vineyards within a decade and led to 20 years of replanting matched to soils and microclimates. The course doesn’t name the AxR#1 rootstock.' },
+    { id: 'paradox', t: '60 Minutes airs "The French Paradox"', y: 1991, yl: '1991', era: 'e12',
+      r: ['A report that red wine might protect the heart sent North American red wine sales up 40%.', 'Pandemic stay-at-home drinking raised wine sales.', 'The Bicentennial made French culture popular.'],
+      x: 'Course: Serge Renaud on 60 Minutes, 1991; red wine sales rose 40% afterward.' },
+    { id: 'cab', t: 'Cabernet Sauvignon passes Chardonnay as the most planted grape', y: 1999, yl: '1999', era: 'e12',
+      r: ['Replanting after phylloxera’s return, plus demand for red wine, favored Cabernet.', 'Gold Rush miners preferred red wine.', 'Climate change made Chardonnay impossible to grow.'],
+      x: 'Course Ch1 says 1999. Its Chardonnay lesson says Chardonnay became #1 in 2000, so the course disagrees with itself.' },
+    { id: 'fires', t: 'Wildfires and smoke hit Wine Country at harvest', y: 2017, yl: '2017', era: 'e13',
+      r: ['Hotter, drier seasons in a changing climate made fire a harvest risk.', 'The Great Recession left vineyards untended.', 'Phylloxera killed vines and left dry wood to burn.'],
+      x: 'Course: climate change brings drought, heavy rain and flood (Ch1), and fire and smoke are harvest risks (Ch10). The 2017 North Bay fires themselves are outside the course.', beyond: true }
+  ];
+
+
+  // Picture for each tile. Add img (a file published beside the page) plus alt text to show a real image.
+  const PICS = {
+    missions: {"k": "place", "img": "img/missions.jpg", "alt": "Painting of a Spanish mission church with its buildings and grounds", "by": "Ferdinand Deppe · Public domain"},
+    vignes: {"k": "person", "img": "img/vignes.jpg", "alt": "A huge old sycamore tree standing over a dirt road", "by": "Unknown author · Public domain"},
+    vallejo: {"k": "person", "img": "img/vallejo.jpg", "alt": "Studio portrait of Mariano Guadalupe Vallejo", "by": "I. W. Taber · Public domain", "pos": "top"},
+    buenavista: {"k": "place", "img": "img/buenavista.jpg", "alt": "Engraving of a house among rows of vines", "by": "From Agoston Haraszthy’s book (Harper, 1862), via Internet Archive Book Images · Public domain (no known copyright restrictions)"},
+    cuttings: {"k": "vine", "img": "img/cuttings.jpg", "alt": "Portrait of Agoston Haraszthy", "by": "Unknown author · Public domain", "pos": "top"},
+    phylloxera: {"k": "vine", "img": "img/phylloxera.jpg", "alt": "Cartoon of a giant insect looking over a vine and wine bottles", "by": "Edward Linley Sambourne · Public domain"},
+    hilgard: {"k": "person", "img": "img/hilgard.jpg", "alt": "Portrait of Eugene W. Hilgard", "by": "Unknown author (Bancroft Library, UC Berkeley) · Public domain", "pos": "top"},
+    cwa: {"k": "event", "img": "img/cwa.jpg", "alt": "Large brick winery buildings on the shore of San Francisco Bay", "by": "Sanfranman59 · CC BY-SA 3.0"},
+    bricks: {"k": "vine", "img": "img/bricks.jpg", "alt": "Old printed advertisement text for a grape brick", "by": "The American Mercury (1927) · Public domain"},
+    gallo: {"k": "place", "img": "img/gallo.jpg", "alt": "A gallon jug of claret on a kitchen table", "by": "Marion Post Wolcott, Farm Security Administration · Public domain"},
+    tchelistcheff: {"k": "person", "img": "img/tchelistcheff.jpg", "alt": "Entrance to Beaulieu Vineyard in Rutherford", "by": "Geographer (English Wikipedia) · CC BY 1.0"},
+    krug: {"k": "place", "img": "img/krug.jpg", "alt": "The old stone Charles Krug winery building", "by": "Sanfranman59 · CC BY-SA 3.0"},
+    mondavi: {"k": "person", "img": "img/mondavi.jpg", "alt": "Vine rows behind a wooden To-Kalon Vineyard sign", "by": "Greg Dunham · CC BY 2.0"},
+    wines1973: {"k": "bottle", "img": "img/wines1973.jpg", "alt": "An old bottle of Chateau Montelena Chardonnay in a display case", "by": "ayako · CC BY 2.0"},
+    paris: {"k": "event", "img": "img/paris.jpg", "alt": "Bottles of Chateau Montelena Chardonnay and Ridge Zinfandel", "by": "Naotake Murayama · CC BY 2.0"},
+    opus: {"k": "bottle", "img": "img/opus.jpg", "alt": "The stone entrance courtyard of the Opus One winery", "by": "Jim Gateley · CC BY 3.0"},
+    phylloxera2: {"k": "vine", "img": "img/phylloxera2.jpg", "alt": "Grape leaves covered in small round galls", "by": "Joachim Schmid, Geisenheim · CC BY 3.0 DE"},
+    paradox: {"k": "event", "img": "img/paradox.jpg", "alt": "A glass of red wine", "by": "Davide Restivo · CC BY-SA 2.0"},
+    cab: {"k": "vine", "img": "img/cab.jpg", "alt": "A bunch of dark blue Cabernet Sauvignon grapes on the vine", "by": "Christophe Eyquem · CC BY 3.0", "pos": "50% 25%"},
+    fires: {"k": "event", "img": "img/fires.jpg", "alt": "Wildfire smoke rising over wooded hills, seen from a helicopter", "by": "Capt. Will Martin, California National Guard · CC BY 2.0"}
+  };
+  const ICON = {
+    person: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="24" cy="17" r="8"/><path d="M9 42c1.5-9 8-14 15-14s13.5 5 15 14"/></svg>',
+    place: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 42h36M10 42V22l14-10 14 10v20"/><path d="M20 42V30h8v12"/></svg>',
+    vine: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M24 4v8M24 8c5-4 10-3 12 0"/><circle cx="18" cy="17" r="5"/><circle cx="30" cy="17" r="5"/><circle cx="24" cy="26" r="5"/><circle cx="14" cy="27" r="4"/><circle cx="34" cy="27" r="4"/><circle cx="20" cy="35" r="4"/><circle cx="28" cy="35" r="4"/><circle cx="24" cy="43" r="3"/></svg>',
+    bottle: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 4h8v10c0 4 6 6 6 13v17H14V27c0-7 6-9 6-13z"/><path d="M14 30h20"/></svg>',
+    event: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="7" y="10" width="34" height="32" rx="3"/><path d="M7 19h34M16 5v9M32 5v9"/></svg>'
+  };
+  function picHTML(id) {
+    const p = PICS[id] || { k: 'event' };
+    return p.img ? `<div class="pic"><img src="${p.img}" alt="${p.alt || ''}" title="${p.by || ''}" loading="lazy" draggable="false"${p.pos ? ` style="object-position:${p.pos}"` : ''}></div>` : `<div class="pic" aria-hidden="true">${ICON[p.k]}</div>`;
+  }
+  const CONTEXT = { 1776: 'U.S. independence declared', 1850: 'California statehood', 1893: 'Panic of 1893', 1914: 'World War I begins', 1929: 'Great Depression begins' };
+
+  const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+  const eraById = Object.fromEntries(ERAS.map(e => [e.id, e]));
+  const fmt = n => n.toLocaleString('en-US');
+
+  function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; }
+  function shuffle(arr, rand) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  const KEY = 'ca-winery-timeline-v2';
+  const TRIES = 3;
+  // st.p[id] = { era, reason, tries: [{era, reason}], checked, done }
+  const solvedOn = p => { const i = p.tries.findIndex(t => t.ok); return i < 0 ? 0 : i + 1; };
+  const pointsFor = p => { const n = solvedOn(p); return n ? TRIES + 1 - n : 0; };
+  const wrongEras = id => { const p = st.p[id]; return p ? [...new Set(p.tries.filter(t => t.era !== byId[id].era).map(t => t.era))] : []; };
+  const wrongReasons = id => { const p = st.p[id]; return p ? [...new Set(p.tries.filter(t => t.reason !== 0).map(t => t.reason))] : []; };
+  let st = { seed: Math.floor(Math.random() * 1e9), p: {} };
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.p) st = s; } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+
+  let trayOrder, reasonOrder;
+  function orders() {
+    const rand = rng(st.seed);
+    trayOrder = shuffle(ITEMS.map(i => i.id), rand);
+    reasonOrder = {};
+    ITEMS.forEach(i => { reasonOrder[i.id] = shuffle([0, 1, 2], rand); });
+  }
+  orders();
+
+  let selected = null, hotEra = null;
+  const tl = document.getElementById('tl');
+  const rowsBox = document.getElementById('rows');
+  const svg = document.getElementById('curve');
+  const axis = document.getElementById('axis');
+  const tip = document.getElementById('tip');
+  const tray = document.getElementById('tray');
+  const NS = 'http://www.w3.org/2000/svg';
+
+  // ---------- rows ----------
+  function renderRows() {
+    const narrow = window.innerWidth < 760;
+    const pxPerYear = narrow ? 2.4 : 3;
+    rowsBox.innerHTML = '';
+    ERAS.forEach(e => {
+      const r = document.createElement('div');
+      r.className = 'row' + (selected ? ' armed' : '') + (hotEra === e.id ? ' over' : '');
+      r.dataset.era = e.id; r.id = 'era-' + e.id;
+      r.style.minHeight = Math.max(72, Math.round((Math.min(e.b, 2027) - e.a) * pxPerYear)) + 'px';
+      if (selected) { r.setAttribute('role', 'button'); r.tabIndex = 0; r.setAttribute('aria-label', `Place in ${e.yrs}: ${e.anc}`); }
+      const placed = ITEMS.filter(it => st.p[it.id] && st.p[it.id].era === e.id);
+      let tiles = '';
+      placed.forEach(it => {
+        const p = st.p[it.id];
+        const eraOk = p.era === it.era, whyOk = p.reason === 0;
+        let body;
+        if (p.done) {
+          const n = solvedOn(p);
+          body = `<span class="mk ${n ? 'ok' : 'no'}">${n ? '✓ try ' + n + ' · ' + pointsFor(p) + ' pt' + (pointsFor(p) > 1 ? 's' : '') : '✗ out of tries'}</span><button type="button" data-review="${it.id}">Review</button>`;
+        } else if (p.checked) {
+          body = `<span class="mk"><span class="${eraOk ? 'ok' : 'no'}">${eraOk ? '✓' : '✗'} era</span> <span class="${whyOk ? 'ok' : 'no'}">${whyOk ? '✓' : '✗'} why</span></span><button type="button" data-resume="${it.id}">Try again</button>`;
+        } else {
+          body = (p.tries.length ? `<span class="tries">Try ${p.tries.length + 1} of ${TRIES}</span>` : '') + `<button type="button" data-resume="${it.id}">Say why</button>`;
+        }
+        tiles += `<div class="ptile">${picHTML(it.id)}<div class="cap"><span>${it.t}</span>${body}</div></div>`;
+      });
+      r.innerHTML = `<div class="gut"></div><div class="zone"><div class="yrs">${e.yrs}</div><div class="anc">${e.anc}</div>${tiles ? `<div class="placed">${tiles}</div>` : ''}</div>`;
+      rowsBox.appendChild(r);
+    });
+  }
+
+  // ---------- curve ----------
+  let marks = [], geo = null;
+  function el(name, attrs) { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; }
+
+  function drawCurve() {
+    const W = svg.getBoundingClientRect().width || 92;
+    const H = tl.offsetHeight;
+    const narrow = W < 150;
+    const padL = 16, padR = 10;
+    const xv = v => padL + v / 5000 * (W - padL - padR);
+    const spans = ERAS.map(e => { const r = document.getElementById('era-' + e.id); return { e, top: r.offsetTop, h: r.offsetHeight }; });
+    const yOf = y => {
+      for (let i = 0; i < spans.length; i++) {
+        const s = spans[i], b = Math.min(s.e.b, 2027);
+        if (y < b || i === spans.length - 1) { const f = Math.max(0, Math.min(1, (y - s.e.a) / (b - s.e.a))); return s.top + f * s.h; }
+      }
+      return 0;
+    };
+    geo = { spans };
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('height', H);
+    while (svg.childNodes.length > 1) svg.removeChild(svg.lastChild);
+    marks = [];
+
+    // axis labels in the sticky header
+    const tv = narrow ? [0, 2500, 5000] : [0, 1000, 2000, 3000, 4000, 5000];
+    axis.innerHTML = `<span class="ttl">Wineries</span>` + tv.map(v => `<span style="left:${xv(v)}px">${v === 0 ? '0' : narrow ? (v / 1000) + 'k' : fmt(v)}</span>`).join('');
+
+    const defs = el('defs', {});
+    defs.innerHTML = `<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--surface)"/><line x1="0" y1="0" x2="0" y2="7" stroke="var(--hatch)" stroke-width="3"/></pattern>`;
+
+    // no data before 1900
+    el('rect', { x: padL - 4, y: 0, width: W - padL - padR + 8, height: yOf(1900), fill: 'url(#hatch)', opacity: 0.85 });
+    const lines = narrow ? ['No count', 'before', '1900'] : ['No statewide count', 'found before 1900'];
+    lines.forEach((s, i) => { const t = el('text', { x: padL + 2, y: yOf(1900) - 8 - (lines.length - 1 - i) * 13 }); t.textContent = s; });
+
+    // gridlines
+    for (let v = 0; v <= 5000; v += 1000) el('line', { x1: xv(v), x2: xv(v), y1: 0, y2: H, stroke: 'var(--line)', 'stroke-width': v === 0 ? 1.5 : 1, opacity: v === 0 ? 1 : 0.6 });
+
+    // context events: short ticks at the left edge
+    Object.keys(CONTEXT).forEach(k => {
+      const y = yOf(+k);
+      el('line', { x1: 0, x2: 8, y1: y, y2: y, stroke: 'var(--ink-2)', 'stroke-width': 1.5 });
+      marks.push({ x: 4, y, html: `<b>${k}</b><br>${CONTEXT[k]}` });
+    });
+
+    // course claim for 1980
+    const y80 = yOf(1980);
+    el('line', { x1: padL, x2: W - padR, y1: y80, y2: y80, stroke: 'var(--course)', 'stroke-width': 1.5, 'stroke-dasharray': '1 4' });
+    if (!narrow) { const t = el('text', { x: W - padR, y: y80 - 5, 'text-anchor': 'end' }); t.textContent = 'Course: 1880s level by 1980'; t.setAttribute('style', 'fill:var(--course)'); }
+    marks.push({ x: W / 2, y: y80, html: '<b>1980</b><br>Course: the number of wineries returns to its 1880s level. No count is given, and I found none for 1980 or the 1880s.' });
+
+    // California line, dashed across gaps longer than 8 years
+    const line = DATA.filter(d => d.kind === 'line').sort((a, b) => a.y - b.y);
+    for (let i = 1; i < line.length; i++) {
+      const a = line[i - 1], b = line[i];
+      el('line', { x1: xv(a.v), y1: yOf(a.y), x2: xv(b.v), y2: yOf(b.y), stroke: 'var(--accent)', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-dasharray': (b.y - a.y > 8) ? '4 5' : 'none' });
+    }
+    const valText = d => d.kind === 'course' && d.v === 100 ? 'under 100' : d.kind === 'course' && d.v === 2500 ? '2,500+' : (d.about ? 'about ' : '') + fmt(d.v);
+    DATA.forEach(d => {
+      const cx = xv(d.v), cy = yOf(d.y);
+      if (d.kind === 'line') el('circle', { cx, cy, r: 4, fill: 'var(--accent)', stroke: 'var(--surface)', 'stroke-width': 2 });
+      else if (d.kind === 'other') el('circle', { cx, cy, r: 4, fill: 'var(--surface)', stroke: 'var(--accent)', 'stroke-width': 2 });
+      else el('rect', { x: cx - 5, y: cy - 5, width: 10, height: 10, transform: `rotate(45 ${cx} ${cy})`, fill: 'var(--course)', stroke: 'var(--surface)', 'stroke-width': 2 });
+      marks.push({ x: cx, y: cy, html: `<b>${d.y} · ${valText(d)}</b><br>${d.n}` });
+    });
+    if (!narrow) {
+      const t = el('text', { x: xv(2500) - 8, y: yOf(1919) - 9, 'text-anchor': 'end' }); t.textContent = 'Course 2,500+ (U.S. total?)'; t.setAttribute('style', 'fill:var(--course)');
+    }
+
+    // placed events at their true year
+    ITEMS.forEach(it => {
+      const p = st.p[it.id]; if (!p || !p.done) return;
+      const cy = yOf(it.y);
+      el('path', { d: `M1 ${cy - 5} L11 ${cy} L1 ${cy + 5} Z`, fill: 'var(--ink)', stroke: 'var(--surface)', 'stroke-width': 1 });
+      const n = solvedOn(p);
+      marks.push({ x: 6, y: cy, html: `<b>${it.yl}</b> · ${it.t}<br>${n ? 'Right on try ' + n + '.' : 'Belongs in ' + eraById[it.era].yrs + '.'}` });
+    });
+  }
+
+  function eraAtY(y) {
+    if (!geo) return null;
+    for (const s of geo.spans) if (y >= s.top && y < s.top + s.h) return s.e.id;
+    return null;
+  }
+  function local(ev) {
+    const r = svg.getBoundingClientRect(), t = tl.getBoundingClientRect();
+    return { x: ev.clientX - r.left, y: ev.clientY - r.top, tx: ev.clientX - t.left, ty: ev.clientY - t.top };
+  }
+  function nearest(x, y) {
+    let best = null, bd = 18;
+    marks.forEach(mk => { const d = Math.hypot(mk.x - x, mk.y - y); if (d < bd) { bd = d; best = mk; } });
+    return best;
+  }
+  function showTip(mk, tx, ty) {
+    tip.innerHTML = mk.html; tip.hidden = false;
+    const tw = tip.offsetWidth, th = tip.offsetHeight, bw = tl.clientWidth;
+    let left = tx + 14; if (left + tw > bw) left = Math.max(0, tx - tw - 14);
+    let top = ty - th / 2; if (top < 0) top = 0;
+    tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  }
+  svg.addEventListener('pointermove', ev => {
+    if (dragging) return;
+    const p = local(ev); const mk = nearest(p.x, p.y);
+    if (mk) showTip(mk, p.tx, p.ty); else tip.hidden = true;
+  });
+  svg.addEventListener('pointerleave', () => { tip.hidden = true; });
+  svg.addEventListener('click', ev => {
+    const p = local(ev);
+    if (selected) { const id = eraAtY(p.y); if (id) { place(selected, id); return; } }
+    const mk = nearest(p.x, p.y);
+    if (mk) showTip(mk, p.tx, p.ty); else tip.hidden = true;
+  });
+
+  // ---------- tray, score, placing bar ----------
+  const placing = document.getElementById('placing');
+  function renderTray() {
+    tray.innerHTML = '';
+    const left = trayOrder.filter(id => !st.p[id] || !st.p[id].era);
+    if (!left.length) tray.innerHTML = '<p class="tray-empty">Everything is placed. Point at or tap the triangles beside the curve to see where each event really falls.</p>';
+    left.forEach(id => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tile'; b.dataset.item = id; b.id = 'tile-' + id;
+      b.setAttribute('aria-pressed', selected === id ? 'true' : 'false');
+      const tr = st.p[id] ? st.p[id].tries.length : 0;
+      b.innerHTML = `${picHTML(id)}<span class="cap">${byId[id].t}</span>` + (tr ? `<span class="tries">Try ${tr + 1} of ${TRIES}</span>` : '');
+      tray.appendChild(b);
+    });
+    placing.hidden = !selected;
+    if (selected) {
+      const no = wrongEras(selected).map(e => eraById[e].yrs);
+      document.getElementById('placingText').textContent = `Placing “${byId[selected].t}”. Tap its era on the timeline.` + (no.length ? ` Not ${no.join(' or ')}.` : '');
+    }
+  }
+  function renderScore() {
+    let pts = 0, first = 0, done = 0;
+    ITEMS.forEach(it => { const p = st.p[it.id]; if (p && p.done) { done++; pts += pointsFor(p); if (solvedOn(p) === 1) first++; } });
+    document.getElementById('sPts').textContent = `${pts} / ${ITEMS.length * TRIES}`;
+    document.getElementById('sFirst').textContent = first;
+    document.getElementById('sDone').textContent = `${done} / ${ITEMS.length}`;
+  }
+  function all() { renderTray(); renderRows(); renderScore(); drawCurve(); }
+
+  tray.addEventListener('click', ev => {
+    const b = ev.target.closest('.tile'); if (!b) return;
+    if (suppressClick) { suppressClick = false; return; }
+    selected = selected === b.dataset.item ? null : b.dataset.item;
+    tip.hidden = true; all();
+    const again = document.getElementById('tile-' + b.dataset.item); if (again) again.focus();
+  });
+  document.getElementById('placingCancel').addEventListener('click', () => { selected = null; all(); });
+  rowsBox.addEventListener('click', ev => {
+    const r = ev.target.closest('[data-review]'); if (r) { openSheet(r.dataset.review); return; }
+    const f = ev.target.closest('[data-resume]'); if (f) { openSheet(f.dataset.resume); return; }
+    const row = ev.target.closest('.row'); if (row && selected) place(selected, row.dataset.era);
+  });
+  rowsBox.addEventListener('keydown', ev => {
+    if ((ev.key === 'Enter' || ev.key === ' ') && selected) { const row = ev.target.closest('.row'); if (row) { ev.preventDefault(); place(selected, row.dataset.era); } }
+  });
+  window.addEventListener('keydown', ev => { if (ev.key === 'Escape') { if (!sheetBack.hidden) closeSheet(true); else if (selected) { selected = null; all(); } } });
+
+  function place(id, eraId) {
+    const prev = st.p[id] || { tries: [] };
+    const keepWhy = prev.tries.some(t => t.reason === 0) ? 0 : null;
+    st.p[id] = { era: eraId, reason: keepWhy, tries: prev.tries, checked: false, done: false };
+    selected = null; hotEra = null; save(); all(); openSheet(id);
+  }
+
+  // ---------- mouse drag ----------
+  let drag = null, dragging = false, suppressClick = false, ghost = null;
+  function eraUnder(x, y) {
+    const t = document.elementFromPoint(x, y); if (!t || !t.closest) return null;
+    if (t.closest('svg.curve')) { const r = svg.getBoundingClientRect(); return eraAtY(y - r.top); }
+    const row = t.closest('.row'); return row ? row.dataset.era : null;
+  }
+  tray.addEventListener('pointerdown', ev => {
+    const b = ev.target.closest('.tile'); if (!b || ev.pointerType === 'touch' || ev.button !== 0) return;
+    drag = { id: b.dataset.item, x: ev.clientX, y: ev.clientY, html: b.innerHTML };
+  });
+  window.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    if (!dragging && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 6) {
+      dragging = true; selected = drag.id; renderTray(); renderRows(); drawCurve();
+      ghost = document.createElement('div'); ghost.className = 'tile ghost'; ghost.innerHTML = drag.html; document.body.appendChild(ghost);
+    }
+    if (!dragging) return;
+    ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
+    const id = eraUnder(ev.clientX, ev.clientY);
+    if (id !== hotEra) {
+      document.querySelectorAll('.row.over').forEach(n => n.classList.remove('over'));
+      hotEra = id; if (id) document.getElementById('era-' + id).classList.add('over');
+    }
+  });
+  window.addEventListener('pointerup', ev => {
+    if (!drag) return;
+    const was = dragging, id = drag.id; drag = null;
+    if (!was) return;
+    dragging = false; suppressClick = true; setTimeout(() => { suppressClick = false; }, 0);
+    if (ghost) { ghost.remove(); ghost = null; }
+    const eid = eraUnder(ev.clientX, ev.clientY);
+    hotEra = null;
+    if (eid) place(id, eid); else { selected = null; all(); }
+  });
+
+  // ---------- reason sheet ----------
+  const sheetBack = document.getElementById('sheetBack');
+  const sheet = document.getElementById('sheet');
+  let lastFocus = null;
+  function triesLine(it, p) {
+    return p.tries.map((t, i) => `<li>Try ${i + 1}: <span class="${t.era === it.era ? 'ok' : 'no'}">${t.era === it.era ? '✓' : '✗'} era</span> (${eraById[t.era].yrs}), <span class="${t.reason === 0 ? 'ok' : 'no'}">${t.reason === 0 ? '✓' : '✗'} why</span></li>`).join('');
+  }
+  function openSheet(id) {
+    lastFocus = document.activeElement;
+    const it = byId[id], p = st.p[id], era = eraById[p.era];
+    const badWhy = wrongReasons(id);
+    const tryNo = p.checked || p.done ? p.tries.length : p.tries.length + 1;
+    let html = `<h3 id="sheetTitle">${it.t}</h3><p class="where">You placed it in <b>${era.yrs}</b>: ${era.anc}</p>`;
+    if (!p.done) html += `<p class="tries">Try ${tryNo} of ${TRIES}</p>`;
+    html += `<fieldset class="opts"><legend>Why does it go here?</legend>`;
+    reasonOrder[id].forEach(ri => {
+      let cls = 'opt', off = p.done || p.checked;
+      if (p.done) { if (ri === 0) cls += ' right'; else if (ri === p.reason) cls += ' wrong'; }
+      else if (p.checked && ri === p.reason) cls += ri === 0 ? ' right' : ' wrong';
+      else if (!p.checked && badWhy.includes(ri)) { cls += ' out'; off = true; }
+      html += `<label class="${cls}"><input type="radio" name="why" id="why-${id}-${ri}" value="${ri}" ${p.reason === ri ? 'checked' : ''} ${off ? 'disabled' : ''}><span>${it.r[ri]}</span></label>`;
+    });
+    html += `</fieldset>`;
+    if (p.done) {
+      const n = solvedOn(p);
+      html += `<div class="verdict" role="status">`;
+      html += `<p class="v ${n ? 'ok' : 'no'}">${n ? `✓ Right on try ${n}: ${pointsFor(p)} point${pointsFor(p) > 1 ? 's' : ''}.` : `✗ No point. It belongs in ${eraById[it.era].yrs} (${it.yl}), and the right reason is outlined in green.`}</p>`;
+      if (p.tries.length > 1 || !n) html += `<ul class="tries">${triesLine(it, p)}</ul>`;
+      html += `<p class="why">${it.x}</p>`;
+      if (it.beyond) html += `<p class="beyond">Beyond the course: part of this comes from outside history.</p>`;
+      html += `</div><div class="btnrow"><button class="btn primary" type="button" id="sheetDone">Done</button></div>`;
+    } else if (p.checked) {
+      const eraOk = p.era === it.era, whyOk = p.reason === 0;
+      html += `<div class="verdict" role="status">`;
+      html += `<p class="v ${eraOk ? 'ok' : 'no'}">${eraOk ? '✓ Right era' : '✗ Not this era'}</p>`;
+      html += `<p class="v ${whyOk ? 'ok' : 'no'}">${whyOk ? '✓ Right reason' : '✗ Not the reason'}</p>`;
+      html += `<p class="why">${eraOk ? 'Keep the era and pick another reason.' : whyOk ? 'Keep the reason and move it to another era.' : 'Move it to another era and pick another reason.'} ${TRIES - p.tries.length} ${TRIES - p.tries.length === 1 ? 'try' : 'tries'} left.</p>`;
+      html += `</div><div class="btnrow"><button class="btn primary" type="button" id="sheetRetry">Try again</button><button class="btn" type="button" id="sheetGiveUp">Show the answer</button></div>`;
+    } else {
+      html += `<div class="btnrow"><button class="btn primary" type="button" id="sheetLock" ${p.reason === null ? 'disabled' : ''}>Lock in</button><button class="btn" type="button" id="sheetMove">Pick another era</button></div>`;
+    }
+    sheet.innerHTML = html; sheetBack.hidden = false;
+    const first = sheet.querySelector('input:not([disabled])') || sheet.querySelector('#sheetRetry') || sheet.querySelector('#sheetDone');
+    if (first) first.focus();
+    sheet.onchange = ev => { if (ev.target.name === 'why') { st.p[id].reason = +ev.target.value; save(); const lb = document.getElementById('sheetLock'); if (lb) lb.disabled = false; } };
+    sheet.onclick = ev => {
+      const q = st.p[id];
+      if (ev.target.id === 'sheetLock') {
+        const ok = q.era === it.era && q.reason === 0;
+        q.tries.push({ era: q.era, reason: q.reason, ok });
+        if (ok || q.tries.length >= TRIES) q.done = true; else q.checked = true;
+        save(); renderRows(); renderScore(); drawCurve(); openSheet(id);
+      } else if (ev.target.id === 'sheetRetry') {
+        const last = q.tries[q.tries.length - 1];
+        q.checked = false;
+        q.reason = last.reason === 0 ? 0 : null;
+        if (last.era === it.era) { save(); all(); openSheet(id); }
+        else { q.era = null; save(); selected = id; closeSheet(false); all(); }
+      } else if (ev.target.id === 'sheetGiveUp') { q.checked = false; q.done = true; save(); renderRows(); renderScore(); drawCurve(); openSheet(id); }
+      else if (ev.target.id === 'sheetMove') {
+        if (q.tries.length) { q.era = null; q.reason = q.tries.some(t => t.reason === 0) ? 0 : null; } else delete st.p[id];
+        save(); selected = id; closeSheet(false); all();
+      }
+      else if (ev.target.id === 'sheetDone') closeSheet(true);
+    };
+  }
+  function closeSheet(restore) {
+    sheetBack.hidden = true; sheet.innerHTML = '';
+    if (restore && lastFocus && document.body.contains(lastFocus)) lastFocus.focus();
+  }
+  sheetBack.addEventListener('click', ev => { if (ev.target === sheetBack) closeSheet(true); });
+
+  document.getElementById('reset').addEventListener('click', ev => {
+    const b = ev.currentTarget;
+    if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = 'Tap again to clear'; setTimeout(() => { b.dataset.confirm = ''; b.textContent = 'Start over'; }, 3000); return; }
+    b.dataset.confirm = ''; b.textContent = 'Start over';
+    st = { seed: Math.floor(Math.random() * 1e9), p: {} }; save(); orders(); selected = null; all();
+  });
+
+  // ---------- table and sources ----------
+  const tb = document.querySelector('#dataTable tbody');
+  DATA.slice().sort((a, b) => a.y - b.y || a.v - b.v).forEach(d => {
+    const tr = document.createElement('tr');
+    const kind = d.kind === 'line' ? 'On the curve' : d.kind === 'other' ? 'Other count' : 'Course';
+    const val = d.kind === 'course' && d.v === 100 ? 'under 100' : d.kind === 'course' && d.v === 2500 ? '2,500+' : (d.about ? 'about ' : '') + fmt(d.v);
+    tr.innerHTML = `<td class="n">${d.y}</td><td class="n">${val}</td><td>${kind}</td><td>${d.n} [${SRC_ORDER.indexOf(d.s) + 1}]</td>`;
+    tb.appendChild(tr);
+  });
+  const ol = document.getElementById('sources');
+  SRC_ORDER.forEach(k => {
+    const li = document.createElement('li'); const s = SRC[k];
+    li.innerHTML = s.u ? `<a href="${s.u}" target="_blank" rel="noopener">${s.t}</a>` : s.t;
+    ol.appendChild(li);
+  });
+
+  all();
+  let rt;
+  const redraw = () => { clearTimeout(rt); rt = setTimeout(() => { renderRows(); drawCurve(); }, 120); };
+  window.addEventListener('resize', redraw);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawCurve);
+  if (window.ResizeObserver) { let lastW = 0; new ResizeObserver(() => { const w = tl.clientWidth; if (w !== lastW) { lastW = w; clearTimeout(rt); rt = setTimeout(drawCurve, 80); } }).observe(tl); }
+})();
+</script>
+
+</body></html>

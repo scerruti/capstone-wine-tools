@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>Grapes by Cause</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+</head>
+<body>
+<style>.proto-bar{font:500 12.5px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;background:#1b1c21;color:#f3f4f6;padding:7px max(16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;align-items:center}.proto-bar a{color:#f3f4f6;font-weight:600}</style>
+<div class="proto-bar" role="note"><span><b>Limited prototype</b>, a student's sketch, not official course material.</span><a href="../">All Capstone wine tools</a></div>
+
+
+<style>
+/* Layout: a cause map (heat across, cellar up, bottle age on a slider) beside a reading panel; a California heat map below, linked both ways. */
+:root{
+  --bg:#f1f3ef; --surface:#ffffff; --surface2:#e6eae4; --ink:#1a201c; --muted:#58625b; --line:#d1d8cf;
+  --accent:#2d6a4d; --p:#2f7f42; --s:#a9571a; --t:#74438a; --pill:rgba(255,255,255,.93);
+  --field-op:1; --focus:#1f5fbf;
+  --f-display:"Space Grotesk",system-ui,sans-serif; --f-body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#101412; --surface:#191e1b; --surface2:#222925; --ink:#e5eae4; --muted:#9ba69e; --line:#2f3732;
+  --accent:#7cc49c; --p:#74c886; --s:#e69a57; --t:#c197da; --pill:rgba(25,30,27,.92); --field-op:.52; --focus:#8ab4ff; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101412; --surface:#191e1b; --surface2:#222925; --ink:#e5eae4; --muted:#9ba69e; --line:#2f3732;
+  --accent:#7cc49c; --p:#74c886; --s:#e69a57; --t:#c197da; --pill:rgba(25,30,27,.92); --field-op:.52; --focus:#8ab4ff; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body);margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(28px,5vw,40px);font-weight:700}
+h2{font-size:22px;font-weight:600}
+h3{font-size:16px;font-weight:600}
+p{margin:0}
+.lede{max-width:66ch;color:var(--muted);margin-top:8px}
+.eyebrow{font:500 11px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:18px 0 12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed="true"]{border-color:var(--ink)}
+.chip[aria-pressed="false"]{opacity:.55}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:6px 12px;font-size:13px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.age{display:flex;align-items:center;gap:8px;font-size:13px}
+.age input{width:150px;accent-color:var(--accent)}
+.age output{font-family:var(--f-mono);min-width:6.5ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media (min-width:960px){.grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.mapbox{min-width:0}
+.map{position:relative;width:100%;aspect-ratio:4/5;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--surface2);touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+@media (min-width:640px){.map{aspect-ratio:1/1}}
+.map canvas{position:absolute;inset:0;width:100%;height:100%;opacity:var(--field-op)}
+.map svg.over{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ylab{position:absolute;left:50%;transform:translateX(-50%);font:500 10.5px/1.2 var(--f-mono);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);background:var(--pill);padding:3px 8px;border-radius:6px;white-space:nowrap;pointer-events:none;z-index:1}
+.ylab.top{top:6px}.ylab.bot{bottom:6px}
+.aroma{position:absolute;transform:translate(-50%,-50%);max-width:23%;padding:3px 5px;border-radius:999px;border:1.5px solid var(--c);background:var(--pill);font:500 11px/1.15 var(--f-body);text-align:center;cursor:pointer;transition:opacity .25s,box-shadow .2s,transform .2s;z-index:2}
+.aroma.added{border-style:dashed}
+.aroma.off{opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.85)}
+.aroma.dim{opacity:.22}
+.aroma.hot{box-shadow:0 0 0 2.5px var(--c);opacity:1;z-index:3}
+.aroma.sel{background:var(--c);color:var(--surface);opacity:1}
+@media (min-width:640px){.aroma{font-size:12.5px;padding:4px 9px}}
+.bottle{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);border:2px solid var(--bg);font:600 12px/1 var(--f-mono);display:grid;place-items:center;cursor:pointer;z-index:4;padding:0}
+.bottle.est{border-style:dashed}
+.bottle.sel{background:var(--accent);color:var(--bg);transform:translate(-50%,-50%) scale(1.18);z-index:5}
+.map:not(.bottles) .bottle,.map:not(.bottles) .nmark{display:none}
+.nmark{position:absolute;transform:translate(-50%,-50%) rotate(45deg);width:20px;height:20px;border:2px solid var(--ink);background:var(--pill);z-index:4;pointer-events:none;opacity:.35;display:grid;place-items:center}
+.nmark span{transform:rotate(-45deg);font:600 10px/1 var(--f-mono)}
+.nmark.sel{opacity:1;border-color:var(--accent);border-width:2.5px;z-index:5}
+.ms{border-left:4px solid var(--accent)}
+.glass{position:absolute;width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;border:3px solid var(--ink);box-shadow:0 0 0 2px var(--bg);z-index:6;pointer-events:none}
+.map.bottles .glass{display:none}
+.xaxis{position:relative;height:40px;margin-top:4px}
+.xaxis span{position:absolute;transform:translateX(-50%);font:500 11px/1.2 var(--f-mono);color:var(--muted);white-space:nowrap}
+.xaxis .rg{top:0;color:var(--ink)}
+.xaxis .tk{top:16px}
+.xcap{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--muted);margin-top:10px}
+.legend .k{display:inline-flex;align-items:center;gap:6px}
+.sw-solid,.sw-dash{width:22px;height:12px;border-radius:999px;border:1.5px solid var(--ink)}
+.sw-dash{border-style:dashed}
+.bchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.bchip{border:1.5px solid var(--line);background:var(--surface);border-radius:10px;padding:5px 9px;font-size:12.5px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.bchip b{font-family:var(--f-mono)}
+.bchip[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.side{display:flex;flex-direction:column;gap:18px;min-width:0}
+.detail{min-height:220px}
+.detail .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.badge{font:500 11px/1 var(--f-mono);letter-spacing:.04em;text-transform:uppercase;padding:4px 7px;border-radius:6px;border:1px solid var(--line);color:var(--muted)}
+.badge.src{color:var(--surface);border-color:transparent}
+.detail p+p{margin-top:8px}
+.detail .cause{font-size:15.5px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:13.5px;margin:10px 0}
+.facts dt{color:var(--muted)}.facts dd{margin:0}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.word{font-size:12.5px;padding:3px 8px;border-radius:999px;background:var(--surface2)}
+.word i{font-style:normal;color:var(--muted)}
+.swatch{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);flex:none}
+.radar svg{width:100%;height:auto;display:block}
+.radar .note{font-size:12.5px;color:var(--muted);margin-top:6px}
+.rkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted)}
+.rkey span{display:inline-flex;align-items:center;gap:6px}
+.ln{width:18px;height:0;border-top:2px solid currentColor;display:inline-block}
+.ln.d{border-top-style:dashed}
+section{margin-top:36px}
+.heat{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-top:12px}
+@media (min-width:960px){.heat{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.camap{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;min-width:0}
+.camap svg{width:100%;height:auto;display:block;max-height:78vh;touch-action:manipulation;cursor:crosshair}
+.hbar{height:12px;border-radius:6px;margin-top:6px}
+.hticks{position:relative;height:30px;font:500 11px/1.2 var(--f-mono);color:var(--muted)}
+.hticks span{position:absolute;transform:translateX(-50%);top:3px;white-space:nowrap}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{font:500 11px/1.2 var(--f-mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td.n{text-align:right;font-family:var(--f-mono)}
+th.n{text-align:right}
+tr.pinrow td:first-child{font-weight:600}
+.read{font-size:14px;margin-top:10px;min-height:44px}
+.read b{font-family:var(--f-mono);font-weight:500}
+.bottles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-top:12px}
+.bcard{cursor:pointer;text-align:left;width:100%}
+.bcard[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.bcard h3{display:flex;gap:8px;align-items:baseline}
+.bcard h3 b{font-family:var(--f-mono);color:var(--accent)}
+.bcard a{color:var(--accent);word-break:break-word}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-top:12px}
+.notes ul{margin:8px 0 0;padding-left:18px}.notes li+li{margin-top:5px}
+.notes a{color:var(--accent);word-break:break-word}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.gpick{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
+.gbtn{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.gbtn[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.watch{margin:8px 0 0}.watch dt{font-weight:600;font-size:13px;margin-top:8px}.watch dt:first-child{margin-top:0}.watch dd{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.tem{margin-top:12px;padding-left:10px;border-left:3px solid var(--accent)}
+</style>
+
+<div class="wrap">
+  <p class="eyebrow">Capstone California Level 1 · Chapter 4 prototype</p>
+  <h1 id="h1">Chardonnay by Cause</h1>
+  <p class="lede">The course lists each grape's aromas by kind of smell. This map sorts them by what causes them: the vineyard's heat runs across, the cellar runs up, and the slider adds years in bottle. The wine's own color fills the background. Tap any aroma for its cause, or tap open ground to pour a glass and read it.</p>
+
+  <div class="gpick" role="group" aria-label="Grape" id="gpick"></div>
+
+  <div class="controls">
+    <div class="chips" role="group" aria-label="Show aromas by source">
+      <button class="chip" data-src="p" aria-pressed="true"><span class="dot" style="background:var(--p)"></span>Grape and climate</button>
+      <button class="chip" data-src="s" aria-pressed="true"><span class="dot" style="background:var(--s)"></span>Winemaking</button>
+      <button class="chip" data-src="t" aria-pressed="true"><span class="dot" style="background:var(--t)"></span>Bottle age</button>
+    </div>
+    <label class="age" for="age">Years in bottle <input type="range" id="age" min="0" max="12" step="1" value="1"><output id="ageout">1 year</output></label>
+    <div class="seg" role="group" aria-label="Map view">
+      <button id="m-aroma" aria-pressed="true">Aromas</button>
+      <button id="m-bottle" aria-pressed="false">Bottles</button>
+    </div>
+    <div class="seg" role="group" aria-label="Bottle set">
+      <button id="s-ca" aria-pressed="true">California favorites</button>
+      <button id="s-tem" aria-pressed="false">Temecula</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="mapbox">
+      <div class="map" id="map" aria-label="Aroma map">
+        <canvas id="field" width="60" height="75"></canvas>
+        <svg class="over" id="over" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <span class="ylab top" id="ytop"></span>
+        <span class="ylab bot" id="ybot"></span>
+        <div class="glass" id="glass"></div>
+      </div>
+      <div class="xaxis" id="xaxis" aria-hidden="true"></div>
+      <div class="xcap"><span>◀ Cooler site</span><span>Growing-season heat, Winkler degree days (°F)</span><span>Warmer site ▶</span></div>
+      <div class="legend">
+        <span class="k"><span class="sw-solid"></span>Course's own word</span>
+        <span class="k"><span class="sw-dash"></span>Added, beyond the course</span>
+        <span class="k"><span class="dot" style="background:var(--ink);width:14px;height:14px"></span>Bottle by site and cellar (dashed: estimated)</span>
+        <span class="k"><span style="width:11px;height:11px;border:2px solid var(--ink);transform:rotate(45deg);display:inline-block"></span>Center of its tasting notes</span>
+      </div>
+      <div class="bchips" id="bchips" hidden></div>
+    </div>
+
+    <div class="side">
+      <div class="card detail" id="detail" aria-live="polite"></div>
+      <div class="card radar">
+        <h3>Structure in this glass</h3>
+        <div class="rkey" style="margin-top:6px">
+          <span style="color:var(--accent)"><span class="ln"></span>This glass</span>
+          <span style="color:var(--p)"><span class="ln d"></span>Cool site, same cellar</span>
+          <span style="color:var(--s)"><span class="ln d"></span>Warm site, same cellar</span>
+        </div>
+        <svg id="radar" viewBox="0 0 320 270" role="img" aria-label="Structure chart"></svg>
+        <p class="note" id="rnote"></p>
+      </div>
+      <div class="card">
+        <h3 id="watchh">What to watch for</h3>
+        <dl class="watch" id="watch"></dl>
+        <p class="small muted" style="margin-top:8px">Added, beyond the course.</p>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <p class="eyebrow">Where the heat comes from</p>
+    <h2>California's growing-season heat</h2>
+    <p class="lede">Winkler degree days add up how far each day's mean temperature sits above 50°F from April through October. The course names degree days as the way heat is measured (Chapter 5) but never shows them. Tap the map to read any spot; the reading also moves the glass on the aroma map to that heat. Pins show where the bottles on the map come from.</p>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Heat layer">
+        <button id="l-normal" aria-pressed="true">1991–2020 normal</button>
+        <button id="l-recent" aria-pressed="false">Last 10 seasons</button>
+        <button id="l-change" aria-pressed="false">Change</button>
+      </div>
+    </div>
+    <div class="heat">
+      <div class="camap">
+        <svg id="ca" role="img" aria-label="California heat map"></svg>
+      </div>
+      <div class="card">
+        <h3 id="legtitle">Winkler degree days, 1991–2020 average</h3>
+        <div class="hbar" id="hbar"></div>
+        <div class="hticks" id="hticks"></div>
+        <div class="read" id="read"><span class="muted">Tap the map to read the heat at any spot.</span></div>
+        <div class="tbl" style="margin-top:10px">
+          <table>
+            <thead><tr><th>Region (AVA)</th><th class="n">1991–2020</th><th class="n">2017–2026</th><th class="n">Change</th></tr></thead>
+            <tbody id="avatbl"></tbody>
+          </table>
+        </div>
+        <p class="small muted" style="margin-top:8px">Each figure averages every grid cell inside the boundary, hills and unplanted land included, so it can read cooler or warmer than the vineyards themselves. A county row averages all of that county's AVAs together. Bold rows have a bottle on the map.</p>
+        <div class="tem" id="temnote" hidden>
+          <h3>Why Temecula reads so hot here</h3>
+          <p class="small" style="margin-top:6px">This grid puts the Temecula Valley AVA at about 4,280 degree days, top of Region V. The course's own Temecula study guide describes marine air pulled in through the Santa Margarita Gap (and the Rainbow Gap, less so), mist that lingers near 1,400 feet, and low night temperatures that keep acid. Degree days count only the daily average, so a hot afternoon and a cold night can add up the same as a mild day. A 4 km monthly grid also blurs the benchlands where vines grow into the hotter valley around them. Treat Temecula's spot on the heat axis as the least certain on this page.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="eyebrow" id="beyebrow">Popular bottlings</p>
+    <h2 id="bh2">House styles on the map</h2>
+    <p class="lede" id="blede"></p>
+    <div class="bottles" id="bcards"></div>
+  </section>
+
+  <section>
+    <p class="eyebrow">Sources and limits</p>
+    <h2>What's from the course and what isn't</h2>
+    <div class="card ms" style="margin-top:12px">
+      <h3 id="msh">Where this prototype needs a Master Sommelier</h3>
+      <p class="small" style="margin-top:6px">This map was built by a student, with an AI, from the course's slides and producers' published sheets. The structure is the point; the details below need someone who has tasted these wines side by side, such as the course's Master Sommelier educators.</p>
+      <ul class="small" id="mslist" style="margin:8px 0 0;padding-left:18px"></ul>
+    </div>
+    <div class="notes">
+      <div class="card">
+        <h3>From the course</h3>
+        <ul id="fromcourse"></ul>
+      </div>
+      <div class="card">
+        <h3>Added</h3>
+        <ul>
+          <li>The grape, winemaking and bottle-age sort, from WSET's primary, secondary and tertiary model. The course doesn't use it.</li>
+          <li>Every cause line, every dashed aroma, the wine color names, the oak spoke and the "What to watch for" notes.</li>
+          <li>Placement shows where an aroma most often turns up, not the only place. For reds the up axis joins oak and extraction; for whites, oak and malolactic or lees.</li>
+          <li>Red color runs purple, ruby, garnet, then brick with age, deeper with heat and extraction (WSET names, plus the course's "brick").</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Heat data</h3>
+        <ul>
+          <li>NOAA NCEI nClimGrid monthly mean temperature, 1/24° grid (about 4 to 5 km), 1991–2020 normal and the 2017–2026 seasons. Read directly from NOAA's open data on AWS.</li>
+          <li>Computed as the sum over April to October of (monthly mean °F − 50) × days in month. Winkler summed daily means, so monthly sums run a little different.</li>
+          <li>Regions I to V follow Amerine and Winkler (UC Davis, 1944): I up to 2,500; II 2,501–3,000; III 3,001–3,500; IV 3,501–4,000; V above 4,000.</li>
+          <li>AVA boundaries from the UC Davis AVA project. PRISM's 800 m normals would be finer, but PRISM couldn't be reached when this was built.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Bottle sources</h3>
+        <ul id="bsrc"></ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="geo.js"></script>
+<script src="grapes.js"></script>
+<script>
+(function(){
+const SRC={p:{name:"Grape and climate",c:"var(--p)",cls:"Primary"},s:{name:"Winemaking",c:"var(--s)",cls:"Secondary"},t:{name:"Bottle age",c:"var(--t)",cls:"Tertiary"}};
+const COLX=[.07,.35,.65,.93];
+const ORDER=["chard","sauv","pinot","cab","merlot","zin","syrah"];
+const rowToA=r=>({id:r[0],label:r[1],src:r[2],course:!!r[3],group:r[4],x:COLX[r[5]]+(r[6]%2?.02:-.02)*(r[5]===0||r[5]===3?0:1),y:r[6]/8,minAge:r[7],cause:r[8][0]==="@"?C[r[8].slice(1)]:r[8]});
+const AROMAS={chard:CHARD.map(rowToA)};
+Object.keys(OTHER).forEach(k=>AROMAS[k]=OTHER[k].map(rowToA));
+
+const GDD0=2000,GDD1=4500;
+const gx=g=>Math.max(0,Math.min(1,(g-GDD0)/(GDD1-GDD0)));
+const region=g=>g<=2500?"I":g<=3000?"II":g<=3500?"III":g<=4000?"IV":"V";
+const fmt=n=>Math.round(n).toLocaleString("en-US");
+const cl=v=>Math.max(0,Math.min(1,v));
+
+// ---------- placement ----------
+function place(g,b){
+  const G=GRAPES[g];
+  if(g==="chard"){const o=.6*b.oak+.4*Math.min(1,b.newOak/.4);return Math.min(.97,.8*o+.2*(b.mlf==null?.5:b.mlf));}
+  if(G.kind==="white"){const o=.7*b.oak+.3*Math.min(1,b.newOak/.3);return Math.min(.97,.75*o+.15*(b.lees?1:0)+.1*(b.mlf||0));}
+  const o=.5*Math.min(1,(b.newOak==null?.3:b.newOak)/.6)+.3*Math.min(1,(b.months==null?14:b.months)/22)+.2*(b.oak==null?1:b.oak);
+  const ext=b.mac==null?.5:cl((b.mac-7)/23);
+  return Math.min(.97,.75*o+.25*ext);
+}
+function prep(g,set){
+  const AI={};AROMAS[g].forEach(a=>AI[a.id]=a);
+  return (BOTTLES[g][set]||[]).map((b,i)=>{
+    const o=Object.assign({},b,{n:i+1});
+    const s=o.ava&&AVA_HEAT[o.ava];
+    o.gdd=s?s[0]:b.gdd; o.gddRecent=s?s[1]:null; o.estRegion=!s;
+    o.x=gx(o.gdd); o.y=place(g,o);
+    const ids=[...new Set(o.words.map(w=>w[1]).filter(id=>id&&AI[id]))];
+    o.ids=ids;
+    if(ids.length){o.tx=ids.reduce((t,id)=>t+AI[id].x,0)/ids.length;o.ty=ids.reduce((t,id)=>t+AI[id].y,0)/ids.length;}
+    return o;});
+}
+
+// ---------- state ----------
+const st={grape:"chard",set:"ca",on:{p:true,s:true,t:true},age:1,mode:"aroma",sel:null,glass:{x:.2,y:.1},bottle:null,layer:"normal"};
+try{const m=localStorage.getItem("cause-mode");if(m==="bottle")st.mode="bottle";const g=localStorage.getItem("cause-grape");if(GRAPES[g])st.grape=g;const s=localStorage.getItem("cause-set");if(s==="tem")st.set="tem";}catch(e){}
+function save(){try{localStorage.setItem("cause-mode",st.mode);localStorage.setItem("cause-grape",st.grape);localStorage.setItem("cause-set",st.set);}catch(e){}}
+let A=[],AI={},B=[];
+
+// ---------- geometry ----------
+const PX=x=>7+x*86, PY=y=>9+(1-y)*82;
+const map=document.getElementById("map"), over=document.getElementById("over");
+
+// ---------- wine color ----------
+const WRAMP=[[0,[247,245,220]],[.2,[243,238,180]],[.4,[236,224,126]],[.58,[227,196,90]],[.76,[211,160,58]],[1,[184,122,38]]];
+const HUE=[[0,[74,16,64]],[.3,[124,14,40]],[.62,[132,34,32]],[1,[150,72,42]]];
+const lerp=(R,d)=>{for(let i=1;i<R.length;i++){if(d<=R[i][0]){const [a,ca]=R[i-1],[b,cb]=R[i],t=(d-a)/(b-a);return ca.map((v,k)=>v+(cb[k]-v)*t);}}return R[R.length-1][1];};
+function wine(x,y,age){
+  const G=GRAPES[st.grape];
+  if(G.kind==="white"){const d=cl(G.base+.28*x+.32*y*G.oakTint+.045*age);return {rgb:lerp(WRAMP,d).map(Math.round),name:d<.2?"pale lemon":d<.38?"medium lemon":d<.52?"deep lemon":d<.68?"medium gold":d<.84?"deep gold":"amber"};}
+  const I=cl(G.base+.22*x+.22*y-.015*age), h=cl(age/12+.04*y), hue=lerp(HUE,h), glass=[246,238,234], k=.28+.72*I;
+  const rgb=hue.map((v,i)=>Math.round(glass[i]+(v-glass[i])*k));
+  const hn=h<.18?"purple":h<.45?"ruby":h<.78?"garnet":"brick";
+  return {rgb,name:(I<.33?"pale ":I<.62?"medium ":"deep ")+hn};
+}
+function paint(){
+  const cv=document.getElementById("field"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height,img=ctx.createImageData(W,H);
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+    const x=cl(((i+.5)/W*100-7)/86),y=cl(1-((j+.5)/H*100-9)/82);
+    const c=wine(x,y,st.age).rgb,k=(j*W+i)*4;
+    img.data[k]=c[0];img.data[k+1]=c[1];img.data[k+2]=c[2];img.data[k+3]=255;}
+  ctx.putImageData(img,0,0);
+}
+
+// ---------- grape picker ----------
+document.getElementById("gpick").innerHTML=ORDER.map(g=>`<button class="gbtn" data-g="${g}" aria-pressed="false"><span class="dot" style="background:${GRAPES[g].kind==="white"?"#e3c45a":"#7c0e28"}"></span>${GRAPES[g].name}</button>`).join("");
+document.querySelectorAll(".gbtn").forEach(b=>b.addEventListener("click",()=>{setGrape(b.dataset.g);}));
+
+// ---------- build map for the grape ----------
+let pills={},bmarks={},nmarks={};
+function buildMap(){
+  map.querySelectorAll(".aroma,.bottle,.nmark").forEach(e=>e.remove());
+  pills={};bmarks={};nmarks={};
+  A.forEach(a=>{
+    const b=document.createElement("button");
+    b.className="aroma"+(a.course?"":" added"); b.textContent=a.label;
+    b.style.left=PX(a.x)+"%"; b.style.top=PY(a.y)+"%"; b.style.setProperty("--c",SRC[a.src].c);
+    b.setAttribute("aria-label",a.label+", "+SRC[a.src].name);
+    b.addEventListener("click",e=>{e.stopPropagation();selectAroma(a.id);});
+    map.appendChild(b); pills[a.id]=b;
+  });
+  B.forEach(b=>{
+    const m=document.createElement("button");
+    m.className="bottle"+(b.estRegion||b.est?" est":""); m.textContent=b.n;
+    m.style.left=PX(b.x)+"%"; m.style.top=PY(b.y)+"%"; m.setAttribute("aria-label",b.name);
+    m.addEventListener("click",e=>{e.stopPropagation();selectBottle(b.n);});
+    map.appendChild(m); bmarks[b.n]=m;
+    if(b.tx!=null){const t=document.createElement("div"); t.className="nmark"; t.innerHTML=`<span>${b.n}</span>`;
+      t.style.left=PX(b.tx)+"%"; t.style.top=PY(b.ty)+"%"; map.appendChild(t); nmarks[b.n]=t;}
+  });
+}
+(function(){
+  const xa=document.getElementById("xaxis"); let h="";
+  [2500,3000,3500,4000].forEach(g=>{h+=`<span class="tk" style="left:${PX(gx(g))}%">${fmt(g)}</span>`;});
+  [["I",2250],["II",2750],["III",3250],["IV",3750],["V",4250]].forEach(([r,g])=>{h+=`<span class="rg" style="left:${PX(gx(g))}%">${r}</span>`;});
+  xa.innerHTML=h;
+})();
+function drawOver(){
+  let s="";
+  [2500,3000,3500,4000].forEach(g=>{const x=PX(gx(g));s+=`<line x1="${x}" y1="0" x2="${x}" y2="100" stroke="currentColor" stroke-opacity=".18" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="3 4" style="color:var(--ink)"/>`;});
+  if(st.mode==="bottle"){B.forEach(b=>{if(b.tx==null)return;const on=b.n===st.bottle;
+    s+=`<line x1="${PX(b.x)}" y1="${PY(b.y)}" x2="${PX(b.tx)}" y2="${PY(b.ty)}" stroke="currentColor" stroke-width="${on?2.4:1.2}" stroke-dasharray="5 4" vector-effect="non-scaling-stroke" style="color:var(--ink)" stroke-opacity="${on?.9:.25}"/>`;});}
+  if(st.mode==="bottle"&&st.bottle){
+    const b=B.find(z=>z.n===st.bottle);
+    b&&b.ids.forEach(id=>{const a=AI[id];if(!visible(a))return;
+      s+=`<line x1="${PX(b.x)}" y1="${PY(b.y)}" x2="${PX(a.x)}" y2="${PY(a.y)}" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke" style="color:var(--accent)" stroke-opacity=".8"/>`;});
+  }
+  over.innerHTML=s;
+}
+function visible(a){return st.on[a.src]&&st.age>=a.minAge;}
+
+// ---------- render ----------
+function render(){
+  map.classList.toggle("bottles",st.mode==="bottle");
+  document.getElementById("m-aroma").setAttribute("aria-pressed",st.mode==="aroma");
+  document.getElementById("m-bottle").setAttribute("aria-pressed",st.mode==="bottle");
+  document.getElementById("bchips").hidden=st.mode!=="bottle";
+  const linked=new Set(); let near=new Set();
+  const cur=st.mode==="bottle"&&st.bottle?B.find(z=>z.n===st.bottle):null;
+  if(cur)cur.ids.forEach(id=>linked.add(id));
+  if(st.mode==="aroma"&&!st.sel){near=new Set(nearest(st.glass,6).map(a=>a.id));}
+  A.forEach(a=>{
+    const p=pills[a.id],vis=visible(a);
+    p.classList.toggle("off",!vis); p.tabIndex=vis?0:-1;
+    p.classList.toggle("sel",st.sel===a.id);
+    p.classList.toggle("hot",linked.has(a.id)||near.has(a.id));
+    p.classList.toggle("dim",vis&&((st.mode==="bottle"&&!linked.has(a.id))||(st.mode==="aroma"&&st.sel&&st.sel!==a.id)));
+  });
+  B.forEach(b=>{bmarks[b.n].classList.toggle("sel",st.bottle===b.n);nmarks[b.n]&&nmarks[b.n].classList.toggle("sel",st.bottle===b.n);});
+  document.querySelectorAll(".bchip,.bcard").forEach(el=>el.setAttribute("aria-pressed",+el.dataset.n===st.bottle&&st.mode==="bottle"));
+  const g=document.getElementById("glass");
+  g.style.left=PX(st.glass.x)+"%"; g.style.top=PY(st.glass.y)+"%";
+  g.style.background="rgb("+wine(st.glass.x,st.glass.y,st.age).rgb.join(",")+")";
+  drawOver(); renderDetail(); renderRadar(); renderPins();
+}
+function nearest(pt,k){return A.filter(visible).map(a=>({a,d:Math.hypot((a.x-pt.x)*1.1,a.y-pt.y)})).sort((p,q)=>p.d-q.d).slice(0,k).map(o=>o.a);}
+
+// ---------- detail ----------
+const det=document.getElementById("detail");
+function srcBadge(s){return `<span class="badge src" style="background:${SRC[s].c}">${SRC[s].name}</span>`;}
+function heatLine(b){
+  if(!b.estRegion)return `${fmt(b.gdd)} degree days, Region ${region(b.gdd)}, 1991–2020 (${fmt(b.gddRecent)} in 2017–2026), averaged over ${b.ava}`+(b.heatWhy?`. Placed here because ${b.heatWhy}`:"");
+  return `About ${fmt(b.gdd)} degree days, estimated: ${b.heatWhy||"the label names no single region"}`;
+}
+function renderDetail(){
+  const G=GRAPES[st.grape];
+  if(st.mode==="bottle"){
+    const b=st.bottle&&B.find(z=>z.n===st.bottle);
+    if(!b){det.innerHTML=`<p class="eyebrow">Bottles</p><h3 style="margin:6px 0 8px">Pick a bottle</h3><p class="muted">${B.length?"Tap a numbered bottle on the map or a name below it. Lines run from the bottle to each aroma in its producer's tasting note.":"No bottle in this set yet for "+G.name+"."}</p>`;return;}
+    det.innerHTML=`<p class="eyebrow">Bottle ${b.n} · ${b.vint}</p><h3 style="margin:6px 0 4px">${b.name}</h3><p class="muted small">${b.region}</p>
+    <dl class="facts"><dt>Heat</dt><dd>${heatLine(b)}</dd>${b.facts.map(f=>`<dt>${f[0]}</dt><dd>${f[1]}</dd>`).join("")}</dl>
+    <p class="small muted">Tasting note words, with the map aroma each one links to:</p>
+    <div class="words">${b.words.map(w=>`<span class="word">${w[0]}${w[1]&&AI[w[1]]?` <i>→ ${AI[w[1]].label}</i>`:` <i>(${w[2]||"no match"})</i>`}</span>`).join("")}</div>
+    ${b.tx!=null?`<p class="small" style="margin-top:10px">${gapText(b)}</p>`:""}
+    <p class="small" style="margin-top:8px">${b.note}</p>`;
+    return;
+  }
+  if(st.sel){
+    const a=AI[st.sel];
+    det.innerHTML=`<div class="row">${srcBadge(a.src)}<span class="badge">${SRC[a.src].cls}</span><span class="badge">${a.course?"Course: "+a.group:"Added"}</span></div>
+    <h3 style="margin:2px 0 8px;font-size:22px">${a.label}</h3><p class="cause">${a.cause}</p>
+    ${a.minAge?`<p class="small muted">Shows after about ${a.minAge} years in bottle.</p>`:""}
+    <p class="small muted">Cause lines are added; the course lists aromas without causes. Tap open ground to go back to the glass.</p>`;
+    return;
+  }
+  const w=wine(st.glass.x,st.glass.y,st.age), g=GDD0+st.glass.x*(GDD1-GDD0);
+  const nn=nearest(st.glass,6);
+  det.innerHTML=`<p class="eyebrow">Your glass of ${G.name}</p>
+  <div class="row" style="margin-top:8px"><span class="swatch" style="background:rgb(${w.rgb.join(",")})"></span><div><h3 style="font-size:20px">${w.name}</h3><p class="small muted">Color name added (WSET scale); ${G.kind==="white"?"deepens with heat, oak and years":"deeper with heat and extraction, browner with years"}</p></div></div>
+  <dl class="facts"><dt>Heat</dt><dd>about ${fmt(g)} degree days, Region ${region(g)}</dd><dt>Cellar</dt><dd>${G.cellar(st.glass.y)}</dd><dt>In bottle</dt><dd>${st.age} ${st.age===1?"year":"years"}</dd></dl>
+  <p class="small muted">Most likely aromas here:</p>
+  <div class="words">${nn.map(a=>`<span class="word" style="box-shadow:inset 0 0 0 1.5px ${SRC[a.src].c}">${a.label}</span>`).join("")}</div>
+  <p class="small muted" style="margin-top:10px">Drag or tap the map to move the glass.</p>`;
+}
+function gapText(b){
+  const tg=GDD0+b.tx*(GDD1-GDD0), dx=tg-b.gdd, dy=b.ty-b.y;
+  const heat=Math.abs(dx)<250?"about as warm as its site":dx<0?`cooler than its site (about ${fmt(tg)} vs ${fmt(b.gdd)} degree days)`:`warmer than its site (about ${fmt(tg)} vs ${fmt(b.gdd)} degree days)`;
+  const cel=Math.abs(dy)<.15?"and about as rich as its cellar facts":dy<0?"and leaner than its cellar facts suggest":"and richer than its cellar facts suggest";
+  return `<b>The gap:</b> the diamond marks the center of its tasting-note aromas. They read ${heat}, ${cel}. Picking date, clone, canopy, blending and where the fruit really grows can all explain a gap; this map can't say which.`;
+}
+
+// ---------- radar ----------
+function struct(x,y){
+  const G=GRAPES[st.grape],r=G.r,in_=(k,t)=>r[k][0]+(r[k][1]-r[k][0])*cl(t);
+  return G.axes.map(k=>k==="Acidity"?in_(k,1-(G.kind==="white"?.8*x+.2*y:x)):k==="Alcohol"?in_(k,x):k==="Body"?in_(k,.6*x+.4*y):k==="Tannin"?in_(k,.35*x+.65*y):k==="Oak"?1+4*y:in_(k,.5*x+.5*y));
+}
+function renderRadar(){
+  const G=GRAPES[st.grape],AX=G.axes;
+  const pt=st.mode==="bottle"&&st.bottle?B.find(z=>z.n===st.bottle)||st.glass:st.glass;
+  const cx=160,cy=140,R=92,n=AX.length,ang=i=>-Math.PI/2+i*2*Math.PI/n,P=(i,v)=>[cx+Math.cos(ang(i))*R*v/5,cy+Math.sin(ang(i))*R*v/5];
+  let s="";
+  for(let l=1;l<=5;l++){s+=`<polygon points="${AX.map((_,i)=>P(i,l).join(",")).join(" ")}" fill="none" style="stroke:var(--line)" stroke-width="1"/>`;}
+  AX.forEach((a,i)=>{const [x,y]=P(i,5);s+=`<line style="stroke:var(--line)" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/>`;
+    const [lx,ly]=P(i,6.3);const anchor=Math.abs(lx-cx)<8?"middle":lx<cx?"end":"start";
+    s+=`<text style="fill:var(--ink)" x="${lx}" y="${ly+4}" text-anchor="${anchor}" font-size="12.5" font-family="Inter,system-ui,sans-serif">${a}${a==="Oak"?" *":""}</text>`;});
+  [["low",1],["med",3],["high",5]].forEach(([t,l])=>{const [x,y]=P(0,l);s+=`<text style="fill:var(--muted)" x="${x+5}" y="${y+3}" font-size="9.5" font-family="IBM Plex Mono,monospace">${t}</text>`;});
+  const poly=(v,col,dash,fill)=>`<polygon points="${v.map((q,i)=>P(i,q).join(",")).join(" ")}" style="fill:${fill?col:"none"};stroke:${col}" fill-opacity="${fill?.18:0}" stroke-width="${fill?2.2:1.6}" ${dash?'stroke-dasharray="5 4"':""} stroke-linejoin="round"/>`;
+  s+=poly(struct(.05,pt.y),"var(--p)",1,0)+poly(struct(.95,pt.y),"var(--s)",1,0)+poly(struct(pt.x,pt.y),"var(--accent)",0,1);
+  s+=`<text style="fill:var(--muted)" x="${cx}" y="262" text-anchor="middle" font-size="10.5" font-family="IBM Plex Mono,monospace">* oak spoke added${G.texWords?" · texture: "+G.texWords:""}</text>`;
+  document.getElementById("radar").innerHTML=s;
+}
+
+// ---------- interactions ----------
+function selectAroma(id){st.mode="aroma";st.sel=st.sel===id?null:id;render();}
+function selectBottle(n){st.mode="bottle";st.bottle=st.bottle===n?null:n;st.sel=null;save();render();}
+function ptFromEvent(e){const r=map.getBoundingClientRect();const xp=(e.clientX-r.left)/r.width*100,yp=(e.clientY-r.top)/r.height*100;
+  return {x:cl((xp-7)/86),y:cl(1-(yp-9)/82)};}
+let dragging=false;
+map.addEventListener("pointerdown",e=>{if(e.target.closest(".aroma,.bottle"))return; if(st.mode==="bottle"){st.mode="aroma";save();}
+  dragging=true;map.setPointerCapture(e.pointerId);st.sel=null;st.glass=ptFromEvent(e);render();});
+map.addEventListener("pointermove",e=>{if(!dragging)return;st.glass=ptFromEvent(e);render();});
+["pointerup","pointercancel"].forEach(t=>map.addEventListener(t,()=>dragging=false));
+document.querySelectorAll(".chip[data-src]").forEach(c=>c.addEventListener("click",()=>{const k=c.dataset.src;st.on[k]=!st.on[k];c.setAttribute("aria-pressed",st.on[k]);if(st.sel&&!visible(AI[st.sel]))st.sel=null;render();}));
+const age=document.getElementById("age"),ageout=document.getElementById("ageout");
+age.addEventListener("input",()=>{st.age=+age.value;ageout.textContent=st.age+(st.age===1?" year":" years");if(st.sel&&!visible(AI[st.sel]))st.sel=null;paint();render();});
+document.getElementById("m-aroma").addEventListener("click",()=>{st.mode="aroma";save();render();});
+document.getElementById("m-bottle").addEventListener("click",()=>{st.mode="bottle";if(!st.bottle&&B.length)st.bottle=1;save();render();});
+document.getElementById("s-ca").addEventListener("click",()=>setSet("ca"));
+document.getElementById("s-tem").addEventListener("click",()=>setSet("tem"));
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+
+function buildBottleUI(){
+  const G=GRAPES[st.grape],tem=st.set==="tem";
+  document.getElementById("bchips").innerHTML=B.map(b=>`<button class="bchip" data-n="${b.n}" aria-pressed="false"><b>${b.n}</b>${b.short||b.name}</button>`).join("");
+  document.getElementById("beyebrow").textContent=tem?"Temecula bottlings":"Popular California bottlings";
+  document.getElementById("bh2").textContent=`${B.length} ${G.name} house style${B.length===1?"":"s"}${tem?" from Temecula wineries":" on the map"}`;
+  document.getElementById("blede").textContent=(tem?"Bottles from Temecula wineries, placed by where the grapes grew as the label or winery states. Many Temecula wineries buy fruit from Paso Robles or the Central Coast, so a Temecula label doesn't always mean Temecula heat. ":"Each bottle stands for its house style. ")+"Placements come from the producer's own published winemaking facts for the vintage named and are approximate. Across: the region's heat from the grid above. "+G.upHow;
+  document.getElementById("bcards").innerHTML=B.length?B.map(b=>`<div class="card bcard" data-n="${b.n}" role="button" tabindex="0" aria-pressed="false">
+    <h3><b>${b.n}</b>${b.name}</h3><p class="small muted">${b.region} · ${b.vint}${b.price?" · "+b.price:""}</p>
+    <dl class="facts">${b.facts.map(f=>`<dt>${f[0]}</dt><dd>${f[1]}</dd>`).join("")}</dl>
+    <p class="small">${b.note}</p>
+    <p class="small" style="margin-top:8px">${b.src.map(s=>`<a href="${esc(s[1])}" target="_blank" rel="noopener">${s[0]}</a>`).join(" · ")}</p></div>`).join(""):`<p class="muted">No ${G.name} in this set yet.</p>`;
+  document.querySelectorAll(".bchip").forEach(el=>el.addEventListener("click",()=>selectBottle(+el.dataset.n)));
+  document.querySelectorAll(".bcard").forEach(el=>{
+    const go=e=>{if(e.target.closest("a"))return;st.mode="bottle";st.bottle=+el.dataset.n;save();render();map.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});};
+    el.addEventListener("click",go);el.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(e);}});});
+  document.getElementById("bsrc").innerHTML=B.map(b=>`<li>${b.n}. ${b.name}: ${b.src.map(s=>`<a href="${esc(s[1])}" target="_blank" rel="noopener">${s[0]}</a>`).join(" · ")}</li>`).join("")+(SETNOTES[st.grape+"_"+st.set]||[]).map(t=>`<li>${t}</li>`).join("");
+}
+function buildText(){
+  const G=GRAPES[st.grape];
+  document.getElementById("h1").textContent=G.name+" by Cause";
+  document.title=G.name+" by Cause";
+  document.getElementById("ytop").textContent=G.top; document.getElementById("ybot").textContent=G.bot;
+  map.setAttribute("aria-label",G.name+" aroma map");
+  document.getElementById("rnote").textContent=G.rnote+" The shape illustrates how heat and cellar pull each one; it isn't a lab measurement.";
+  document.getElementById("watchh").textContent="What to watch for in "+G.name;
+  document.getElementById("watch").innerHTML=G.watch.map(w=>`<dt>${w[0]}</dt><dd>${w[1]}</dd>`).join("");
+  document.getElementById("msh").textContent="Where this "+G.name+" map needs a Master Sommelier";
+  document.getElementById("mslist").innerHTML=G.ms.concat(st.set==="tem"?TEM_MS:[]).map(t=>`<li>${t}</li>`).join("");
+  document.getElementById("fromcourse").innerHTML=G.course.concat(["That heat is measured in degree days (Chapter 5)."]).map(t=>`<li>${t}</li>`).join("");
+  document.querySelectorAll(".gbtn").forEach(b=>b.setAttribute("aria-pressed",b.dataset.g===st.grape));
+  document.getElementById("s-ca").setAttribute("aria-pressed",st.set==="ca");
+  document.getElementById("s-tem").setAttribute("aria-pressed",st.set==="tem");
+  document.getElementById("temnote").hidden=st.set!=="tem";
+}
+function load(){
+  A=AROMAS[st.grape];AI={};A.forEach(a=>AI[a.id]=a);B=prep(st.grape,st.set);
+  if(st.bottle&&!B.find(b=>b.n===st.bottle))st.bottle=null;
+  st.sel=null;
+  buildText();buildMap();buildBottleUI();buildPins();buildTable();paint();render();
+}
+function setGrape(g){st.grape=g;st.bottle=null;save();load();}
+function setSet(s){st.set=s;st.bottle=null;save();load();}
+
+// ---------- California heat map ----------
+const ca=document.getElementById("ca");
+const [bx,by,bw,bh]=CA_BOX; ca.setAttribute("viewBox",`${bx-6} ${by-6} ${bw+12} ${bh+12}`);
+ca.innerHTML=`<defs><clipPath id="caclip"><path d="${CA_PATH}"/></clipPath></defs>
+<path style="fill:var(--surface2)" d="${CA_PATH}"/>
+<image id="heatimg" href="${IMG.normal}" x="${GEO.x}" y="${GEO.y}" width="${GEO.w}" height="${GEO.h}" preserveAspectRatio="none" clip-path="url(#caclip)"/>
+<path style="stroke:var(--ink)" d="${CA_PATH}" fill="none" stroke-width="1.4" stroke-opacity=".7"/>
+<g id="avalines"></g><g id="pins"></g>
+<g id="probe" style="display:none"><circle style="stroke:var(--ink)" r="9" fill="none" stroke-width="3"/><circle style="stroke:var(--bg)" r="9" fill="none" stroke-width="1"/></g>
+<text style="fill:var(--muted)" x="${bx+bw-10}" y="${by+30}" text-anchor="end" font-size="20" font-family="Space Grotesk,sans-serif">California</text>`;
+let PINS=[];
+function buildPins(){
+  const groups={};B.filter(b=>!b.estRegion&&AVA_BB[b.ava]).forEach(b=>{(groups[b.ava]=groups[b.ava]||[]).push(b);});
+  PINS=Object.entries(groups).map(([ava,bs])=>{const s=AVA_BB[ava];return {ava,bs,x:(s[0]+s[2])/2,y:(s[1]+s[3])/2};});
+  // nudge pins that overlap
+  PINS.forEach((p,i)=>{for(let j=0;j<i;j++){const q=PINS[j];if(Math.hypot(p.x-q.x,p.y-q.y)<26){p.y=q.y+28;}}});
+  document.getElementById("avalines").innerHTML=Object.keys(groups).filter(k=>AVA_PATHS[k]).map(k=>`<path style="stroke:var(--ink)" d="${AVA_PATHS[k]}" fill="none" stroke-width="1.4" stroke-dasharray="4 3"/>`).join("");
+  document.getElementById("pins").innerHTML=PINS.map((p,i)=>{const t=p.bs.map(b=>b.n).join(" "),w=Math.max(26,t.length*8.6+12);
+    return `<g class="pin" data-i="${i}" style="cursor:pointer"><rect style="fill:var(--ink);stroke:var(--bg)" x="${p.x-w/2}" y="${p.y-13}" width="${w}" height="26" rx="13" stroke-width="2.5"/><text style="fill:var(--bg)" x="${p.x}" y="${p.y+4.5}" text-anchor="middle" font-size="13" font-weight="600" font-family="IBM Plex Mono,monospace">${t}</text></g>`;}).join("");
+  document.querySelectorAll("#pins .pin").forEach(g=>g.addEventListener("click",e=>{e.stopPropagation();const p=PINS[+g.dataset.i];
+    const cur=p.bs.findIndex(b=>b.n===st.bottle), nx=p.bs[(cur+1)%p.bs.length];
+    st.mode="bottle";st.bottle=nx.n;st.sel=null;save();render();showAvaRead(p);}));
+}
+function renderPins(){document.querySelectorAll("#pins .pin").forEach(g=>{const p=PINS[+g.dataset.i],on=st.mode==="bottle"&&p.bs.some(b=>b.n===st.bottle);g.querySelector("rect").style.fill=on?"var(--accent)":"var(--ink)";});}
+const LEG={normal:{t:"Winkler degree days, 1991–2020 average",stops:[[1500,"#2b4c9a"],[2250,"#5b8fd1"],[2750,"#a9cbe8"],[3250,"#f3ecd2"],[3750,"#f2b27a"],[4250,"#dc6a45"],[5000,"#a32b2b"],[6000,"#6b1414"]],ticks:[1500,2500,3000,3500,4000,5000,6000]},
+ change:{t:"Change, 2017–2026 minus 1991–2020 (degree days)",stops:[[-100,"#5b8fd1"],[0,"#f0eee4"],[150,"#f2b27a"],[300,"#dc6a45"],[450,"#8c1e1e"]],ticks:[0,100,200,300,400]}};
+LEG.recent=Object.assign({},LEG.normal,{t:"Winkler degree days, 2017–2026 average"});
+function renderLegend(){
+  const L=LEG[st.layer],lo=L.stops[0][0],hi=L.stops[L.stops.length-1][0],pc=v=>(v-lo)/(hi-lo)*100;
+  document.getElementById("legtitle").textContent=L.t;
+  document.getElementById("hbar").style.background=`linear-gradient(90deg,${L.stops.map(s=>s[1]+" "+pc(s[0])+"%").join(",")})`;
+  let h=L.ticks.map(t=>`<span style="left:${pc(t)}%">${t>0&&st.layer==="change"?"+":""}${fmt(t)}</span>`).join("");
+  if(st.layer!=="change")h+=[["I",2000],["II",2750],["III",3250],["IV",3750],["V",4500]].map(([r,g])=>`<span style="left:${pc(g)}%;top:16px;color:var(--ink)">${r}</span>`).join("");
+  document.getElementById("hticks").innerHTML=h;
+}
+function setLayer(l){st.layer=l;["normal","recent","change"].forEach(k=>document.getElementById("l-"+k).setAttribute("aria-pressed",k===l));document.getElementById("heatimg").setAttribute("href",IMG[l]);renderLegend();}
+["normal","recent","change"].forEach(k=>document.getElementById("l-"+k).addEventListener("click",()=>setLayer(k)));
+function buildTable(){
+  const used=new Set(B.filter(b=>!b.estRegion).map(b=>b.ava));
+  const names=[...new Set(TBL_BASE.concat([...used]))].filter(n=>AVA_HEAT[n]).sort((a,b)=>AVA_HEAT[a][0]-AVA_HEAT[b][0]);
+  document.getElementById("avatbl").innerHTML=names.map(n=>{const [a,b]=AVA_HEAT[n];return `<tr class="${used.has(n)?"pinrow":""}"><td>${n}</td><td class="n">${fmt(a)} <span class="muted">${region(a)}</span></td><td class="n">${fmt(b)} <span class="muted">${region(b)}</span></td><td class="n">+${fmt(b-a)}</td></tr>`;}).join("");
+}
+let GRID=null;
+fetch("winkler-grid.json").then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{
+  const dec=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Uint16Array(u.buffer);};
+  GRID={W:j.W,H:j.H,n:dec(j.normal_b64),r:dec(j.recent_b64)};
+}).catch(()=>{GRID=false;});
+function svgPt(e){const p=ca.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(ca.getScreenCTM().inverse());}
+const read=document.getElementById("read");
+ca.addEventListener("click",e=>{
+  if(e.target.closest(".pin"))return;
+  const p=svgPt(e),pr=document.getElementById("probe");
+  if(!GRID){read.innerHTML=GRID===false?`<span class="muted">The grid file didn't load, so spot readings aren't available. The region table still works.</span>`:`<span class="muted">Still loading the grid. Try again in a moment.</span>`;return;}
+  const c=Math.floor((p.x-GEO.x)/GEO.w*GRID.W),r=Math.floor((p.y-GEO.y)/GEO.h*GRID.H);
+  if(c<0||r<0||c>=GRID.W||r>=GRID.H||GRID.n[r*GRID.W+c]===65535){read.innerHTML=`<span class="muted">No land reading there. Tap inside California.</span>`;pr.style.display="none";return;}
+  const n=GRID.n[r*GRID.W+c],rc=GRID.r[r*GRID.W+c];
+  pr.style.display="";pr.setAttribute("transform",`translate(${p.x},${p.y})`);
+  read.innerHTML=`This spot: <b>${fmt(n)}</b> degree days, Region ${region(n)}, in 1991–2020; <b>${fmt(rc)}</b> (Region ${region(rc)}) over 2017–2026, <b>+${fmt(rc-n)}</b>.`+(n<GDD0||n>GDD1?` <span class="muted">That's outside the aroma map's 2,000 to 4,500 range, so the glass stops at the edge.</span>`:` <span class="muted">The glass on the aroma map moved to this heat.</span>`);
+  st.mode="aroma";st.sel=null;st.glass={x:gx(n),y:st.glass.y};save();render();
+});
+function showAvaRead(p){const [a,b]=AVA_HEAT[p.ava];read.innerHTML=`Bottle${p.bs.length>1?"s":""} ${p.bs.map(b=>b.n).join(", ")} · ${p.ava}: <b>${fmt(a)}</b> degree days, Region ${region(a)}, in 1991–2020; <b>${fmt(b)}</b> over 2017–2026, <b>+${fmt(b-a)}</b>.`+(p.bs.length>1?` <span class="muted">Tap the pin again for the next bottle.</span>`:"");}
+
+setLayer("normal"); load();
+})();
+
+</script>
+
+</body></html>
