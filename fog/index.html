@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fog Flyover</title>
+<meta name="description" content="A limited prototype by a student: a 3D flyover that shows how the marine layer pours through California's coastal gaps, replayed hour by hour from weather data or shown live. Not official course material.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #eef1f4; --surface: #ffffff; --surface-2: #f5f7f9; --ink: #182028; --ink-2: #55606b; --line: #d3d9e0;
+  --accent: #1f6f8b; --accent-soft: #dcecf2; --warm: #b4532a; --warm-soft: #f6e2d8; --fog: #8a96a3;
+  --f-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Instrument Sans", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  color-scheme: dark; --bg: #11161b; --surface: #1a2027; --surface-2: #212831; --ink: #e8edf2; --ink-2: #a1abb6; --line: #333c47;
+  --accent: #6cc0dc; --accent-soft: #1d3540; --warm: #ee9468; --warm-soft: #3d2a21; --fog: #9aa6b2; } }
+:root[data-theme="dark"] {
+  color-scheme: dark; --bg: #11161b; --surface: #1a2027; --surface-2: #212831; --ink: #e8edf2; --ink-2: #a1abb6; --line: #333c47;
+  --accent: #6cc0dc; --accent-soft: #1d3540; --warm: #ee9468; --warm-soft: #3d2a21; --fog: #9aa6b2; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body); }
+.proto-bar{font:500 12.5px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;background:#1b1c21;color:#f3f4f6;padding:7px max(16px,env(safe-area-inset-left,0px));display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;align-items:center}
+.proto-bar a{color:#f3f4f6;font-weight:600}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 22px max(16px, env(safe-area-inset-right, 0px)) 56px max(16px, env(safe-area-inset-left, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin: 0 0 6px; }
+h1 { font-family: var(--f-display); font-size: clamp(1.7rem, 4.6vw, 2.5rem); line-height: 1.08; margin: 0 0 8px; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-family: var(--f-display); font-size: 1.2rem; margin: 0 0 8px; }
+h3 { font-size: 0.95rem; margin: 0 0 4px; }
+.lede { color: var(--ink-2); max-width: 70ch; margin: 0; }
+.honest { margin: 10px 0 0; font-size: 13.5px; color: var(--ink-2); max-width: 78ch; border-left: 3px solid var(--fog); padding: 2px 0 2px 10px; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.field { display: grid; gap: 3px; min-width: 0; }
+.field > span { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+select, input[type=date], button { font: inherit; font-size: 14px; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-height: 38px; }
+button { cursor: pointer; font-weight: 600; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+:root[data-theme="dark"] button.primary { color: #0c1a20; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.primary { color: #0c1a20; } }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; background: var(--surface-2); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+:root[data-theme="dark"] .seg button[aria-pressed="true"] { color: #0c1a20; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg button[aria-pressed="true"] { color: #0c1a20; } }
+.time { flex: 1 1 280px; display: grid; gap: 3px; }
+.time-row { display: flex; gap: 10px; align-items: center; }
+.time-row input[type=range] { flex: 1; accent-color: var(--accent); min-width: 0; }
+.clock { font-family: var(--f-mono); font-size: 15px; font-weight: 500; min-width: 5.2em; text-align: right; }
+@media (max-width: 600px) { .time { flex-basis: 100%; } .eyebrow { font-size: 11px; } }
+
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; align-items: start; }
+@media (max-width: 920px) { .stage { grid-template-columns: 1fr; } }
+.mapbox { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #6f9dbd; height: min(68vh, 640px); min-height: 340px; }
+#map { position: absolute; inset: 0; }
+#map canvas { transition: filter .6s ease; }
+.overlay { position: absolute; left: 10px; top: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.chip { pointer-events: auto; font-size: 12.5px; font-weight: 600; background: rgba(20,28,36,.78); color: #f2f5f8; border-radius: 999px; padding: 5px 11px; border: 0; min-height: 0; }
+.chip:hover { background: rgba(20,28,36,.92); }
+.status { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: rgba(20,28,36,.85); color: #f2f5f8; font-size: 13px; padding: 7px 12px; border-radius: 8px; max-width: calc(100% - 24px); text-align: center; }
+.status[hidden] { display: none; }
+.satnote { position: absolute; left: 10px; right: 56px; bottom: 34px; background: rgba(20,28,36,.85); color: #f2f5f8; font-size: 12.5px; line-height: 1.4; padding: 6px 10px; border-radius: 8px; }
+.satnote[hidden] { display: none; }
+.chip[aria-pressed="true"] { background: #1f6f8b; }
+
+.side { display: grid; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.card .k { font-size: 12px; color: var(--ink-2); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.big { font-family: var(--f-display); font-size: 1.55rem; line-height: 1.15; margin: 2px 0; }
+.small { font-size: 13px; color: var(--ink-2); margin: 4px 0 0; }
+.cause { border-left: 4px solid var(--warm); }
+.effect { border-left: 4px solid var(--accent); }
+.sun { border-left: 4px solid #d5a21a; }
+.pill { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.pill.warm { background: var(--warm-soft); color: var(--warm); }
+.banner { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--accent-soft); border-radius: 8px; padding: 6px 8px 6px 10px; font-size: 13px; margin-top: 8px; }
+.banner[hidden] { display: none; }
+
+.try label { display: grid; gap: 2px; font-size: 13px; margin-top: 8px; }
+.try input[type=range] { width: 100%; accent-color: var(--accent); }
+.try .val { font-family: var(--f-mono); font-size: 12.5px; color: var(--ink-2); }
+
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+.spark { width: 100%; height: 120px; display: block; touch-action: pan-y; }
+.spark .grid { stroke: var(--line); stroke-width: 1; }
+.spark .axis { fill: var(--ink-2); font: 11px var(--f-body); }
+.spark .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.spark .now { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; opacity: .6; }
+.spark .hov { stroke: var(--ink-2); stroke-width: 1; }
+.spark .dot { stroke: var(--surface); stroke-width: 2; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12px; padding: 4px 8px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, -110%); }
+.tip[hidden] { display: none; }
+.chartwrap { position: relative; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+td.num, th.num { text-align: right; font-family: var(--f-mono); font-size: 12.5px; white-space: nowrap; }
+.tablewrap { overflow-x: auto; }
+.dotk { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+
+.qs { margin: 0; padding-left: 20px; }
+.qs li { margin: 6px 0; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+details summary { cursor: pointer; font-weight: 600; }
+details p, details li { font-size: 14px; color: var(--ink-2); }
+a { color: var(--accent); }
+
+/* Map markers */
+.pt { display: flex; flex-direction: column; align-items: center; pointer-events: auto; cursor: default; }
+.pt .tag { font: 600 11.5px/1.25 var(--f-body); background: rgba(255,255,255,.93); color: #1b232b; border-radius: 6px; padding: 2px 6px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.pt .tag small { font-weight: 500; color: #4a5560; margin-left: 4px; font-family: var(--f-mono); font-size: 10.5px; }
+.pt .stem { width: 2px; height: 10px; background: rgba(27,35,43,.7); }
+.pt .pin { width: 9px; height: 9px; border-radius: 50%; background: #1b232b; border: 2px solid #fff; }
+.pt.fogged .tag { background: #ffffff; outline: 2px solid #8a96a3; }
+.pt.airport .pin { border-radius: 2px; background: #b4532a; }
+.gaplabel { font: italic 600 12px/1.2 var(--f-display); color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 8px rgba(0,0,0,.5); white-space: nowrap; pointer-events: none; }
+.gaplabel.water { color: #e6f3ff; }
+@media (max-width: 600px) { .pt .tag small { display: none; } .gaplabel { font-size: 11px; } }
+.maplibregl-ctrl-attrib { font-size: 10.5px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div class="proto-bar" role="note"><span><b>Limited prototype</b>, a student's sketch, not official course material.</span><a href="../">All Capstone wine tools</a></div>
+<div class="wrap">
+<header>
+  <p class="eyebrow">Capstone California Level 1 · Chapter 2 · Climate</p>
+  <h1>Fog flyover: watch the ocean pour through the gaps</h1>
+  <p class="lede">Inland valleys heat up, the warm air rises, and cool ocean air rushes in to take its place. It can only get in where the mountains are low: through gaps, river valleys and bays. Replay any day hour by hour, or watch today, and see which vineyards the marine layer reaches and which it can't.</p>
+  <p class="honest"><b>The white layer is a model, not a photo of real cloud.</b> It floods every low place connected to the ocean, up to a chosen height and a chosen distance inland. Each hour those two numbers are fitted to a weather model's low-cloud estimates at the points on the map. Weather models smooth over narrow gaps, so treat it as a picture of the cause, not a forecast. For a real picture, turn on <b>Satellite check</b> on the map (daylight hours in about the last three months).</p>
+</header>
+
+<section class="controls" aria-label="Controls">
+  <label class="field"><span>Region</span>
+    <select id="region"></select>
+  </label>
+  <div class="field"><span>Mode</span>
+    <div class="seg" role="group" aria-label="Mode">
+      <button type="button" id="modeReplay" aria-pressed="true">Replay a day</button>
+      <button type="button" id="modeLive" aria-pressed="false">Today, live</button>
+    </div>
+  </div>
+  <label class="field" id="dateField"><span>Day</span>
+    <input type="date" id="date" min="1940-01-01">
+  </label>
+  <div class="time">
+    <span style="font-size:12px;color:var(--ink-2);font-weight:600" id="timeLabel">Hour</span>
+    <div class="time-row">
+      <button type="button" id="play" class="primary" aria-label="Play the day">▶ Play</button>
+      <input type="range" id="hour" min="0" max="23" step="1" value="6" aria-label="Hour of the day">
+      <span class="clock" id="clock">6 AM</span>
+    </div>
+  </div>
+</section>
+
+<section class="stage">
+  <div class="mapbox">
+    <div id="map" role="img" aria-label="3D terrain map with a modeled fog layer"></div>
+    <div class="overlay" id="tours"></div>
+    <div class="status" id="status" role="status">Loading terrain…</div>
+    <div class="satnote" id="satNote" hidden></div>
+  </div>
+  <aside class="side">
+    <div class="card cause">
+      <div class="k">Cause · inland heat</div>
+      <div class="big" id="gapBig">–</div>
+      <p class="small" id="gapText">Inland minus coast temperature this hour.</p>
+    </div>
+    <div class="card effect">
+      <div class="k">Effect · the marine layer</div>
+      <div class="big" id="layerBig">–</div>
+      <p class="small" id="layerText"></p>
+      <div class="banner" id="manualBanner" hidden><span>You're steering the fog by hand.</span><button type="button" id="backToWx">Back to the weather</button></div>
+    </div>
+    <div class="card sun">
+      <div class="k">Sun</div>
+      <div class="big" id="sunBig">–</div>
+      <p class="small" id="sunText"></p>
+    </div>
+    <div class="card try">
+      <div class="k">Try it yourself</div>
+      <p class="small" style="margin-top:2px">Drag either cause and watch which valleys fill.</p>
+      <label>How deep is the marine layer? <span class="val" id="hVal"></span>
+        <input type="range" id="hSlider" min="50" max="1000" step="50" value="300">
+      </label>
+      <label>How far inland does it push? <span class="val" id="lVal"></span>
+        <input type="range" id="lSlider" min="0" max="120" step="1" value="20">
+      </label>
+    </div>
+  </aside>
+</section>
+
+<section class="two">
+  <div class="card">
+    <h2 style="font-size:1rem">Inland minus coast temperature, by hour</h2>
+    <div class="chartwrap"><svg class="spark" id="chartGap" role="img" aria-label="Inland minus coast temperature by hour"></svg><div class="tip" id="tipGap" hidden></div></div>
+    <p class="small" id="gapChartNote">The bigger the gap, the harder the inland air pulls on the ocean air.</p>
+  </div>
+  <div class="card">
+    <h2 style="font-size:1rem">How far inland the fog reaches, by hour</h2>
+    <div class="chartwrap"><svg class="spark" id="chartReach" role="img" aria-label="Modeled fog reach inland by hour"></svg><div class="tip" id="tipReach" hidden></div></div>
+    <p class="small">Fitted from the weather model each hour. Tap a chart to jump to that hour.</p>
+  </div>
+</section>
+
+<section class="card">
+  <h2>The points on the map</h2>
+  <p class="small" style="margin:0 0 8px">Low cloud is the weather model's estimate for that spot. "Fog drawn" is what the flyover shows there. Where they disagree, the model of the gaps and the weather model see the place differently.</p>
+  <div class="tablewrap"><table id="ptTable"><thead><tr><th>Place</th><th class="num">Temp</th><th class="num">Low cloud</th><th class="num">Wind from</th><th class="num">Elev.</th><th>Fog drawn</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="card" id="liveCard" hidden>
+  <h2>Airport weather stations right now</h2>
+  <p class="small" style="margin:0 0 8px">Real reports from National Weather Service stations, the reality check for the model. A low overcast ceiling is usually the marine layer's underside.</p>
+  <div class="tablewrap"><table id="obsTable"><thead><tr><th>Station</th><th>Sky</th><th class="num">Temp</th><th class="num">Visibility</th><th>Fog drawn</th></tr></thead><tbody></tbody></table></div>
+  <p class="small" id="obsNote"></p>
+</section>
+
+<section class="card">
+  <h2>Questions to chase</h2>
+  <ol class="qs" id="questions"></ol>
+</section>
+
+<details>
+  <summary>How the fog model works</summary>
+  <p>The map is split into cells about a quarter of a kilometer across, each with its true elevation. Starting from the open ocean, the model spreads outward through every cell that sits below the top of the marine layer, keeping track of how far it has traveled. Fog is drawn wherever that path is shorter than the reach. A ridge higher than the layer stops it, so the fog has to find a gap, a river valley or a bay, which is how it works in nature too. Deeper fog is drawn whiter.</p>
+  <p>The two numbers, the layer's top and its reach, are not measured directly. For each hour the page tries every pair and keeps the one that best matches the weather model's low-cloud estimate at the points on the map. When several pairs fit equally well, it picks a middle reach and a layer height near a typical summer value for the region. In live mode the airport reports are a separate, real check; they are not used in the fit.</p>
+  <p>Hills are drawn 1.5 times taller than life so the gaps are easy to see; the fog math uses true heights. Water below sea level in the Sacramento–San Joaquin Delta can look like bay water on this map, because some Delta islands lie below sea level.</p>
+  <p><b>On a phone:</b> the 3D terrain is heavy. It works on recent phones but uses more data and battery than the other tools. Use two fingers to tilt and turn.</p>
+</details>
+
+<details>
+  <summary>Data sources and credits</summary>
+  <ul>
+    <li><b>Weather, replay and live:</b> <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0), historical days from its archive of ECMWF reanalysis, today from its forecast models.</li>
+    <li><b>Airport reports:</b> US National Weather Service, <a href="https://www.weather.gov/documentation/services-web-api">api.weather.gov</a> (public domain).</li>
+    <li><b>Satellite check:</b> NOAA GOES-West ABI visible band, served by NASA <a href="https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api">GIBS</a>; available for about the last three months.</li>
+    <li><b>Terrain:</b> Terrain Tiles on the Registry of Open Data on AWS (Mapzen/Tilezen), built from USGS 3DEP, SRTM, GMTED2010, ETOPO1 and other public sources.</li>
+    <li><b>Map engine:</b> <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD 3-Clause; license in the <code>vendor</code> folder).</li>
+    <li><b>Course content:</b> the causes here follow Capstone California Level 1, Chapter 2, where it covers them. The model and the gap-by-gap questions go beyond the course.</li>
+  </ul>
+</details>
+</div>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script>
+"use strict";
+/* ---------------- Regions ---------------- */
+// role: coast | gap | valley | inland. fit:false = temperature only.
+const REGIONS = {
+  northbay: {
+    name: "Sonoma, Napa and Carneros",
+    bounds: [-123.35, 37.60, -121.75, 38.85],
+    // Open ocean, drawn loosely; land and the bays east of it are excluded so fog must come in through the Golden Gate.
+    ocean: [[-123.35,37.60],[-122.505,37.60],[-122.505,37.815],[-122.56,37.85],[-122.75,37.98],[-122.85,38.30],[-122.90,38.85],[-123.35,38.85]],
+    H0: 350, Lmax: 120,
+    view: { center: [-122.62, 38.13], zoom: 8.7, pitch: 58, bearing: 25 },
+    coast: "bodega", inland: "sac",
+    points: [
+      { id: "bodega", name: "Bodega Bay", lat: 38.333, lon: -123.048, role: "coast" },
+      { id: "sf", name: "San Francisco", lat: 37.770, lon: -122.470, role: "coast" },
+      { id: "ptreyes", name: "Point Reyes Sta.", lat: 38.069, lon: -122.806, role: "gap" },
+      { id: "petaluma", name: "Petaluma", lat: 38.232, lon: -122.637, role: "gap" },
+      { id: "sebastopol", name: "Sebastopol", lat: 38.402, lon: -122.824, role: "valley" },
+      { id: "santarosa", name: "Santa Rosa", lat: 38.440, lon: -122.714, role: "valley" },
+      { id: "healdsburg", name: "Healdsburg", lat: 38.611, lon: -122.869, role: "valley" },
+      { id: "sonoma", name: "Sonoma", lat: 38.292, lon: -122.458, role: "valley" },
+      { id: "carneros", name: "Carneros", lat: 38.255, lon: -122.360, role: "gap" },
+      { id: "napa", name: "Napa", lat: 38.297, lon: -122.287, role: "valley" },
+      { id: "oakville", name: "Oakville", lat: 38.437, lon: -122.401, role: "valley" },
+      { id: "calistoga", name: "Calistoga", lat: 38.579, lon: -122.580, role: "valley" },
+      { id: "fairfield", name: "Fairfield", lat: 38.249, lon: -122.040, role: "inland" },
+      { id: "sac", name: "Sacramento", lat: 38.582, lon: -121.494, role: "inland", fit: false }
+    ],
+    labels: [
+      { name: "Golden Gate", lat: 37.812, lon: -122.478, kind: "gap" },
+      { name: "Petaluma Gap", lat: 38.262, lon: -122.780, kind: "gap" },
+      { name: "Russian River mouth", lat: 38.452, lon: -123.115, kind: "gap" },
+      { name: "San Pablo Bay", lat: 38.065, lon: -122.390, kind: "water" },
+      { name: "Carquinez Strait", lat: 38.058, lon: -122.205, kind: "gap" },
+      { name: "Mayacamas Mtns", lat: 38.430, lon: -122.545, kind: "ridge" },
+      { name: "Vaca Mtns", lat: 38.420, lon: -122.200, kind: "ridge" }
+    ],
+    nws: [
+      { id: "KSTS", name: "Santa Rosa airport" }, { id: "KO69", name: "Petaluma airport" },
+      { id: "KDVO", name: "Novato (Gnoss Field)" }, { id: "KAPC", name: "Napa airport" },
+      { id: "KSFO", name: "San Francisco Intl" }, { id: "KSUU", name: "Travis AFB, Fairfield" }
+    ],
+    tours: [
+      { name: "Through the Petaluma Gap", stops: [
+        { center: [-123.02, 38.22], zoom: 10.2, pitch: 74, bearing: 78 },
+        { center: [-122.70, 38.22], zoom: 10.6, pitch: 72, bearing: 100 },
+        { center: [-122.42, 38.20], zoom: 10.4, pitch: 70, bearing: 60 } ] },
+      { name: "In the Golden Gate", stops: [
+        { center: [-122.62, 37.79], zoom: 10.4, pitch: 74, bearing: 70 },
+        { center: [-122.40, 37.92], zoom: 10.2, pitch: 70, bearing: 20 },
+        { center: [-122.34, 38.15], zoom: 10.4, pitch: 70, bearing: 10 } ] },
+      { name: "Up Napa Valley", stops: [
+        { center: [-122.33, 38.24], zoom: 10.8, pitch: 72, bearing: -20 },
+        { center: [-122.42, 38.42], zoom: 10.8, pitch: 72, bearing: -40 },
+        { center: [-122.55, 38.56], zoom: 10.8, pitch: 70, bearing: -45 } ] }
+    ],
+    questions: [
+      "On a summer morning, which does the fog reach first, Carneros or Calistoga? Follow its path on the map and explain why the distance it has to travel matters.",
+      "Drag the marine layer down to 150 m. Which gap still lets fog in, and which closes? What does that tell you about how low each gap is?",
+      "Find a day when Sacramento was very hot and one when it was mild. How did the inland heat change how far the fog reached that evening and the next morning?",
+      "Healdsburg and Calistoga are about the same distance from the sea. Which one does the fog reach more often, and which opening in the hills explains it?"
+    ]
+  },
+  paso: {
+    name: "Paso Robles and the Templeton Gap",
+    bounds: [-121.30, 35.25, -120.30, 35.85],
+    H0: 400, Lmax: 70,
+    view: { center: [-120.82, 35.52], zoom: 9.5, pitch: 58, bearing: 40 },
+    coast: "cambria", inland: "coalinga",
+    points: [
+      { id: "cambria", name: "Cambria", lat: 35.564, lon: -121.081, role: "coast" },
+      { id: "morro", name: "Morro Bay", lat: 35.366, lon: -120.850, role: "coast" },
+      { id: "adelaida", name: "Adelaida", lat: 35.645, lon: -120.860, role: "valley" },
+      { id: "tgap", name: "Templeton Gap vineyards", lat: 35.570, lon: -120.770, role: "gap" },
+      { id: "templeton", name: "Templeton", lat: 35.550, lon: -120.706, role: "gap" },
+      { id: "paso", name: "Paso Robles", lat: 35.627, lon: -120.691, role: "valley" },
+      { id: "creston", name: "Creston", lat: 35.519, lon: -120.524, role: "inland" },
+      { id: "shandon", name: "Shandon", lat: 35.655, lon: -120.375, role: "inland" },
+      { id: "slo", name: "San Luis Obispo", lat: 35.283, lon: -120.660, role: "gap" },
+      { id: "coalinga", name: "Coalinga", lat: 36.140, lon: -120.360, role: "inland", fit: false }
+    ],
+    labels: [
+      { name: "Templeton Gap", lat: 35.545, lon: -120.830, kind: "gap" },
+      { name: "Santa Lucia Range", lat: 35.470, lon: -120.950, kind: "ridge" },
+      { name: "Cuesta Pass", lat: 35.346, lon: -120.633, kind: "gap" },
+      { name: "Morro Bay", lat: 35.345, lon: -120.880, kind: "water" }
+    ],
+    nws: [ { id: "KPRB", name: "Paso Robles airport" }, { id: "KSBP", name: "San Luis Obispo airport" } ],
+    tours: [
+      { name: "Through the Templeton Gap", stops: [
+        { center: [-121.08, 35.52], zoom: 10.6, pitch: 74, bearing: 85 },
+        { center: [-120.86, 35.56], zoom: 11, pitch: 72, bearing: 90 },
+        { center: [-120.68, 35.58], zoom: 10.8, pitch: 70, bearing: 70 } ] },
+      { name: "Morro Bay to Cuesta", stops: [
+        { center: [-120.92, 35.33], zoom: 10.6, pitch: 72, bearing: 80 },
+        { center: [-120.70, 35.30], zoom: 10.8, pitch: 72, bearing: 40 } ] }
+    ],
+    questions: [
+      "Templeton gets afternoon breezes and cool nights that Shandon, farther east, doesn't. Which opening in the Santa Lucia Range explains the difference?",
+      "How deep must the marine layer be before the model lets fog spill from Cambria into the Templeton side? Compare that with the height of the gaps.",
+      "Paso Robles is known for big swings between day and night temperatures. Play a summer day and connect the swing to when the ocean air arrives."
+    ]
+  },
+  santabarbara: {
+    name: "Santa Barbara County",
+    bounds: [-120.75, 34.38, -119.65, 35.05],
+    H0: 400, Lmax: 80,
+    view: { center: [-120.25, 34.70], zoom: 9.2, pitch: 58, bearing: 30 },
+    coast: "surf", inland: "cuyama",
+    points: [
+      { id: "surf", name: "Surf Beach (Lompoc coast)", lat: 34.683, lon: -120.604, role: "coast" },
+      { id: "guadalupe", name: "Guadalupe", lat: 34.972, lon: -120.572, role: "coast" },
+      { id: "lompoc", name: "Lompoc", lat: 34.639, lon: -120.458, role: "gap" },
+      { id: "starita", name: "Sta. Rita Hills", lat: 34.640, lon: -120.330, role: "gap" },
+      { id: "buellton", name: "Buellton", lat: 34.614, lon: -120.193, role: "valley" },
+      { id: "solvang", name: "Solvang", lat: 34.596, lon: -120.138, role: "valley" },
+      { id: "losolivos", name: "Los Olivos", lat: 34.668, lon: -120.115, role: "valley" },
+      { id: "happy", name: "Happy Canyon", lat: 34.640, lon: -119.980, role: "inland" },
+      { id: "losalamos", name: "Los Alamos", lat: 34.744, lon: -120.278, role: "valley" },
+      { id: "santamaria", name: "Santa Maria", lat: 34.953, lon: -120.436, role: "gap" },
+      { id: "sb", name: "Santa Barbara", lat: 34.421, lon: -119.698, role: "coast" },
+      { id: "cuyama", name: "New Cuyama", lat: 34.948, lon: -119.690, role: "inland" }
+    ],
+    labels: [
+      { name: "Santa Ynez River gap", lat: 34.670, lon: -120.540, kind: "gap" },
+      { name: "Santa Maria Valley", lat: 34.925, lon: -120.500, kind: "gap" },
+      { name: "Santa Ynez Mtns", lat: 34.500, lon: -119.930, kind: "ridge" },
+      { name: "Point Conception", lat: 34.449, lon: -120.471, kind: "gap" }
+    ],
+    nws: [ { id: "KLPC", name: "Lompoc airport" }, { id: "KIZA", name: "Santa Ynez airport" }, { id: "KSMX", name: "Santa Maria airport" }, { id: "KSBA", name: "Santa Barbara airport" } ],
+    tours: [
+      { name: "Up the Santa Ynez Valley", stops: [
+        { center: [-120.66, 34.66], zoom: 10.4, pitch: 74, bearing: 90 },
+        { center: [-120.36, 34.64], zoom: 10.8, pitch: 72, bearing: 92 },
+        { center: [-120.12, 34.62], zoom: 10.6, pitch: 70, bearing: 80 } ] },
+      { name: "Into the Santa Maria Valley", stops: [
+        { center: [-120.68, 34.95], zoom: 10.4, pitch: 74, bearing: 80 },
+        { center: [-120.40, 34.92], zoom: 10.6, pitch: 70, bearing: 100 } ] }
+    ],
+    questions: [
+      "The Santa Ynez and Santa Maria valleys run east to west, open to the sea. Why does that orientation make Sta. Rita Hills one of California's coolest Pinot Noir regions?",
+      "At 9 AM on a summer day, compare Lompoc, Buellton and Happy Canyon. How many kilometers of valley does the fog fill, and where does it stop?",
+      "Santa Barbara city faces south. Does the fog that cools Lompoc reach it the same way? Look at the mountains between them."
+    ]
+  },
+  temecula: {
+    name: "Temecula and the Santa Margarita gap",
+    bounds: [-117.65, 33.12, -116.85, 33.62],
+    H0: 500, Lmax: 60,
+    view: { center: [-117.27, 33.36], zoom: 9.6, pitch: 58, bearing: 40 },
+    coast: "oceanside", inland: "aguanga",
+    points: [
+      { id: "oceanside", name: "Oceanside", lat: 33.196, lon: -117.380, role: "coast" },
+      { id: "sanclemente", name: "San Clemente", lat: 33.427, lon: -117.612, role: "coast" },
+      { id: "pendleton", name: "Lower Santa Margarita", lat: 33.300, lon: -117.330, role: "gap" },
+      { id: "deluz", name: "De Luz", lat: 33.440, lon: -117.310, role: "gap" },
+      { id: "fallbrook", name: "Fallbrook", lat: 33.376, lon: -117.251, role: "gap" },
+      { id: "rainbow", name: "Rainbow", lat: 33.410, lon: -117.148, role: "gap" },
+      { id: "temecula", name: "Temecula", lat: 33.494, lon: -117.148, role: "valley" },
+      { id: "winecountry", name: "Temecula wine country", lat: 33.535, lon: -117.060, role: "valley" },
+      { id: "murrieta", name: "Murrieta", lat: 33.554, lon: -117.214, role: "valley" },
+      { id: "aguanga", name: "Aguanga", lat: 33.443, lon: -116.865, role: "inland" }
+    ],
+    labels: [
+      { name: "Temecula Gorge", lat: 33.455, lon: -117.195, kind: "gap" },
+      { name: "Rainbow Gap", lat: 33.425, lon: -117.135, kind: "gap" },
+      { name: "Santa Ana Mtns", lat: 33.560, lon: -117.420, kind: "ridge" },
+      { name: "Santa Margarita River mouth", lat: 33.232, lon: -117.410, kind: "gap" }
+    ],
+    nws: [ { id: "KF70", name: "French Valley (Murrieta)" }, { id: "KOKB", name: "Oceanside airport" }, { id: "KNFG", name: "Camp Pendleton" }, { id: "KCRQ", name: "Carlsbad (Palomar)" } ],
+    tours: [
+      { name: "Up the Santa Margarita", stops: [
+        { center: [-117.42, 33.20], zoom: 10.4, pitch: 74, bearing: 40 },
+        { center: [-117.28, 33.38], zoom: 10.8, pitch: 72, bearing: 45 },
+        { center: [-117.15, 33.48], zoom: 10.8, pitch: 70, bearing: 50 } ] },
+      { name: "From the vines to the sea", stops: [
+        { center: [-117.02, 33.56], zoom: 10.8, pitch: 72, bearing: 235 },
+        { center: [-117.20, 33.42], zoom: 10.4, pitch: 70, bearing: 230 } ] }
+    ],
+    questions: [
+      "The course credits a gap near the Santa Margarita River with cooling Temecula, yet heat maps put the valley in a warm region. How deep must the marine layer be before the model lets it reach the valley floor, and how often does a real day get there?",
+      "Try a morning in late May or June, when 'May Gray' and 'June Gloom' are strongest. Does the fog come through the Temecula Gorge or over the Rainbow Gap first? Why?",
+      "Temecula wine country sits higher than Old Town Temecula. Use the height slider to show what that difference does to how often fog arrives."
+    ]
+  }
+};
+const TERR = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
+const H_LEVELS = []; for (let h = 50; h <= 1000; h += 50) H_LEVELS.push(h);
+const RAMP_KM = 5;
+const TZ = "America/Los_Angeles";
+
+/* ---------------- Small helpers ---------------- */
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lon2px = (lon, z) => (lon + 180) / 360 * 256 * 2 ** z;
+const lat2py = (lat, z) => { const s = Math.sin(lat * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * 2 ** z; };
+const px2lon = (px, z) => px / (256 * 2 ** z) * 360 - 180;
+const py2lat = (py, z) => { const n = Math.PI - 2 * Math.PI * py / (256 * 2 ** z); return 180 / Math.PI * Math.atan(Math.sinh(n)); };
+const fmtHour = (h) => h === 0 ? "12 AM" : h < 12 ? h + " AM" : h === 12 ? "12 PM" : (h - 12) + " PM";
+const cToF = (c) => c * 9 / 5 + 32;
+const fmtTemp = (c) => c == null ? "–" : Math.round(cToF(c)) + "°F";
+const fmtM = (m) => Math.round(m) + " m (" + Math.round(m * 3.28084).toLocaleString() + " ft)";
+const fmtKm = (km) => Math.round(km) + " km (" + Math.round(km * 0.621371) + " mi)";
+const compass = (d) => d == null ? "–" : ["N","NE","E","SE","S","SW","W","NW"][Math.round(((d % 360) + 360) % 360 / 45) % 8];
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function pacificToday() {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  return p; // YYYY-MM-DD
+}
+function pacificHour() { return +new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }).format(new Date()); }
+function pointInPoly(x, y, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function setStatus(msg) { const s = $("status"); if (msg) { s.textContent = msg; s.hidden = false; } else s.hidden = true; }
+
+/* ---------------- State ---------------- */
+const url = new URLSearchParams(location.search);
+const state = {
+  region: REGIONS[url.get("region")] ? url.get("region") : "northbay",
+  mode: url.get("mode") === "live" ? "live" : "replay",
+  date: /^\d{4}-\d{2}-\d{2}$/.test(url.get("date") || "") ? url.get("date") : "2025-08-01",
+  hour: url.has("hour") ? clamp(parseInt(url.get("hour"), 10) || 0, 0, 23) : 6,
+  wx: null,          // { hours: 24, pts: {id: {temp[], cloud[], wdir[], wspd[]}}, utcOffset }
+  fits: null,        // [{H, L, matched, n}]
+  manual: null,      // {H, L}
+  shown: { H: 300, L: 0 },
+  playing: false,
+  grids: {},
+  obs: [],
+  loadToken: 0
+};
+
+/* ---------------- Map ---------------- */
+const map = new maplibregl.Map({
+  container: "map",
+  style: {
+    version: 8,
+    sources: {
+      terrainSrc: { type: "raster-dem", tiles: [TERR], encoding: "terrarium", tileSize: 256, maxzoom: 13,
+        attribution: "Terrain: Mapzen/Tilezen terrain tiles on AWS (USGS 3DEP, SRTM, GMTED2010, ETOPO1)" },
+      shadeSrc: { type: "raster-dem", tiles: [TERR], encoding: "terrarium", tileSize: 256, maxzoom: 12 }
+    },
+    layers: [
+      { id: "bg", type: "background", paint: { "background-color": "#6f9dbd" } },
+      { id: "relief", type: "color-relief", source: "shadeSrc", paint: { "color-relief-color": [
+        "interpolate", ["linear"], ["elevation"],
+        -400, "#2c5a7c", -20, "#4f84a8", -0.5, "#6f9dbd", 0, "#8fae7c", 40, "#9fb985", 150, "#c2c08c",
+        400, "#cdb683", 800, "#b89a72", 1300, "#9d8a78", 2000, "#c9c2bb", 3000, "#f2efea" ] } },
+      { id: "shade", type: "hillshade", source: "shadeSrc", paint: {
+        "hillshade-exaggeration": 0.5, "hillshade-shadow-color": "#2e2a26", "hillshade-highlight-color": "#fffbef", "hillshade-accent-color": "#4d443b" } }
+    ],
+    terrain: { source: "terrainSrc", exaggeration: 1.5 },
+    sky: { "sky-color": "#a7cdec", "sky-horizon-blend": 0.6, "horizon-color": "#eaf1f5", "horizon-fog-blend": 0.75,
+      "fog-color": "#dfe7ed", "fog-ground-blend": 0.8, "atmosphere-blend": 0 }
+  },
+  center: REGIONS[state.region].view.center, zoom: REGIONS[state.region].view.zoom,
+  pitch: REGIONS[state.region].view.pitch, bearing: REGIONS[state.region].view.bearing,
+  maxPitch: 80, attributionControl: { compact: true, customAttribution: '<a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> · NWS' }
+});
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
+const mapReady = new Promise((r) => map.once("load", r));
+// Start with the credits folded into the (i) button so they don't cover the map on phones.
+map.once("load", () => { const a = document.querySelector(".maplibregl-ctrl-attrib"); if (a) a.classList.remove("maplibregl-compact-show"); });
+let markers = [];
+
+/* ---------------- Elevation grid and the fog spread ---------------- */
+async function loadTile(z, x, y) {
+  const r = await fetch(TERR.replace("{z}", z).replace("{x}", x).replace("{y}", y));
+  if (!r.ok) throw new Error("terrain tile " + r.status);
+  const blob = await r.blob();
+  const bmp = await createImageBitmap(blob, { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  const c = document.createElement("canvas"); c.width = 256; c.height = 256;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  g.drawImage(bmp, 0, 0);
+  return g.getImageData(0, 0, 256, 256).data;
+}
+
+async function buildGrid(key, onProgress) {
+  if (state.grids[key]) return state.grids[key];
+  const R = REGIONS[key];
+  const [W, S, E, N] = R.bounds;
+  let z = 11;
+  for (; z > 7; z--) {
+    const w = lon2px(E, z) - lon2px(W, z), h = lat2py(S, z) - lat2py(N, z);
+    if (Math.max(w, h) <= 640) break;
+  }
+  const px0 = Math.floor(lon2px(W, z)), px1 = Math.ceil(lon2px(E, z));
+  const py0 = Math.floor(lat2py(N, z)), py1 = Math.ceil(lat2py(S, z));
+  const gw = px1 - px0, gh = py1 - py0;
+  const elev = new Float32Array(gw * gh);
+  const tx0 = Math.floor(px0 / 256), tx1 = Math.floor((px1 - 1) / 256);
+  const ty0 = Math.floor(py0 / 256), ty1 = Math.floor((py1 - 1) / 256);
+  const jobs = [];
+  for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) jobs.push([tx, ty]);
+  let done = 0;
+  await Promise.all(jobs.map(async ([tx, ty]) => {
+    const d = await loadTile(z, tx, ty);
+    for (let yy = 0; yy < 256; yy++) {
+      const gy = ty * 256 + yy - py0; if (gy < 0 || gy >= gh) continue;
+      for (let xx = 0; xx < 256; xx++) {
+        const gx = tx * 256 + xx - px0; if (gx < 0 || gx >= gw) continue;
+        const k = (yy * 256 + xx) * 4;
+        elev[gy * gw + gx] = d[k] * 256 + d[k + 1] + d[k + 2] / 256 - 32768;
+      }
+    }
+    done++; onProgress && onProgress("Loading terrain " + done + " of " + jobs.length + "…");
+  }));
+  // Ocean sources
+  const src = new Uint8Array(gw * gh);
+  for (let y = 0; y < gh; y++) {
+    const lat = py2lat(py0 + y + 0.5, z);
+    for (let x = 0; x < gw; x++) {
+      const i = y * gw + x;
+      if (elev[i] < 0 && (!R.ocean || pointInPoly(px2lon(px0 + x + 0.5, z), lat, R.ocean))) src[i] = 1;
+    }
+  }
+  const midLat = (S + N) / 2;
+  const cellKm = 40075.016 * Math.cos(midLat * Math.PI / 180) / (256 * 2 ** z);
+  const grid = {
+    key, z, px0, py0, w: gw, h: gh, elev, src, cellKm, unitKm: cellKm / 5,
+    corners: [[px2lon(px0, z), py2lat(py0, z)], [px2lon(px1, z), py2lat(py0, z)], [px2lon(px1, z), py2lat(py1, z)], [px2lon(px0, z), py2lat(py1, z)]],
+    levels: new Map()
+  };
+  grid.maxUnits = Math.ceil((R.Lmax + RAMP_KM) / grid.unitKm);
+  for (let li = 0; li < H_LEVELS.length; li++) {
+    grid.levels.set(H_LEVELS[li], spread(grid, H_LEVELS[li]));
+    if (li % 3 === 2) { onProgress && onProgress("Working out where the fog can flow… " + Math.round(100 * (li + 1) / H_LEVELS.length) + "%"); await sleep(0); }
+  }
+  state.grids[key] = grid;
+  return grid;
+}
+
+// Distance from the open ocean through cells below height H (chamfer 5-7, Dial's buckets). 65535 = unreachable.
+function spread(g, H) {
+  const { w, h, elev, src, maxUnits } = g;
+  const D = new Uint16Array(w * h).fill(65535);
+  const B = Array.from({ length: 8 }, () => []);
+  for (let i = 0; i < w * h; i++) if (src[i]) { D[i] = 0; B[0].push(i); }
+  const nb = [[1, 0, 5], [-1, 0, 5], [0, 1, 5], [0, -1, 5], [1, 1, 7], [1, -1, 7], [-1, 1, 7], [-1, -1, 7]];
+  for (let d = 0, empty = 0; d <= maxUnits && empty < 8; d++) {
+    const bucket = B[d & 7];
+    if (!bucket.length) { empty++; continue; }
+    empty = 0;
+    while (bucket.length) {
+      const i = bucket.pop();
+      if (D[i] !== d) continue;
+      const x = i % w, y = (i - x) / w;
+      for (let k = 0; k < 8; k++) {
+        const nx = x + nb[k][0], ny = y + nb[k][1];
+        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const j = ny * w + nx;
+        if (elev[j] >= H) continue;
+        const nd = d + nb[k][2];
+        if (nd < D[j] && nd <= maxUnits) { D[j] = nd; B[nd & 7].push(j); }
+      }
+    }
+  }
+  return D;
+}
+
+function levelFor(H) { let best = H_LEVELS[0]; for (const l of H_LEVELS) if (l <= H + 1e-6) best = l; return best; }
+
+function cellOf(g, lat, lon) {
+  const x = Math.floor(lon2px(lon, g.z) - g.px0), y = Math.floor(lat2py(lat, g.z) - g.py0);
+  if (x < 0 || y < 0 || x >= g.w || y >= g.h) return null;
+  return { x, y, i: y * g.w + x };
+}
+// Distance in km from the ocean to this spot for a layer top H (Infinity if the layer can't reach it). Looks at the 3x3 cells around the spot.
+function distAt(g, cell, H) {
+  const D = g.levels.get(levelFor(H)); let best = 65535;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const x = cell.x + dx, y = cell.y + dy; if (x < 0 || y < 0 || x >= g.w || y >= g.h) continue;
+    best = Math.min(best, D[y * g.w + x]);
+  }
+  return best === 65535 ? Infinity : best * g.unitKm;
+}
+const fogP = (dKm, L) => dKm === Infinity || L <= 0 ? 0 : clamp((L - dKm) / RAMP_KM + 0.5, 0, 1);
+
+/* ---------------- Fitting the two numbers to the weather ---------------- */
+function fitHour(g, R, h) {
+  const obs = [];
+  for (const p of R.points) {
+    if (p.fit === false || !p.cell) continue;
+    const c = state.wx.pts[p.id] && state.wx.pts[p.id].cloud[h];
+    if (c == null) continue;
+    obs.push({ p, o: c / 100 });
+  }
+  if (!obs.length) return null;
+  let best = null;
+  for (const H of H_LEVELS) {
+    const ds = obs.map((ob) => distAt(g, ob.p.cell, H));
+    const penalty = 0.0004 * ((H - R.H0) / 50) ** 2;
+    const errs = [];
+    for (let L = 0; L <= R.Lmax; L++) {
+      let e = 0; for (let k = 0; k < obs.length; k++) { const d = fogP(ds[k], L) - obs[k].o; e += d * d; }
+      errs.push(e);
+    }
+    const m = Math.min(...errs) + penalty;
+    if (!best || m < best.err - 1e-9) {
+      const ties = []; errs.forEach((e, L) => { if (e + penalty <= m + 1e-6) ties.push(L); });
+      best = { err: m, H, L: ties[Math.floor(ties.length / 2)], ds };
+    }
+  }
+  let matched = 0;
+  obs.forEach((ob, k) => { if ((fogP(best.ds[k], best.L) >= 0.5) === (ob.o >= 0.5)) matched++; });
+  // With no fog inland the height can't be judged, so hold the typical value instead of a meaningless fit.
+  return { H: best.L === 0 ? R.H0 : best.H, L: best.L, matched, n: obs.length };
+}
+
+/* ---------------- Drawing the fog ---------------- */
+const fogCanvas = document.createElement("canvas");
+let fogCtx = null, fogImg = null;
+function drawFog(g, H, L) {
+  if (fogCanvas.width !== g.w || fogCanvas.height !== g.h) {
+    fogCanvas.width = g.w; fogCanvas.height = g.h;
+    fogCtx = fogCanvas.getContext("2d"); fogImg = fogCtx.createImageData(g.w, g.h);
+  }
+  const D = g.levels.get(levelFor(H)), E = g.elev, px = fogImg.data, u = g.unitKm;
+  for (let i = 0, n = g.w * g.h; i < n; i++) {
+    const k = i * 4; let a = 0;
+    const d = D[i];
+    if (d !== 65535 && L > 0) {
+      a = clamp((L - d * u) / RAMP_KM + 0.5, 0, 1);
+      if (a > 0) { const depth = clamp((H - Math.max(E[i], 0)) / 200, 0, 1); a *= 0.25 + 0.75 * depth; }
+    }
+    px[k] = 247; px[k + 1] = 249; px[k + 2] = 252; px[k + 3] = Math.round(a * 240);
+  }
+  fogCtx.putImageData(fogImg, 0, 0);
+}
+
+let fogSourceKey = null;
+function ensureFogLayer(g) {
+  if (fogSourceKey === g.key) return;
+  if (map.getLayer("fog")) map.removeLayer("fog");
+  if (map.getSource("fog")) map.removeSource("fog");
+  drawFog(g, state.shown.H, state.shown.L);
+  map.addSource("fog", { type: "image", url: fogCanvas.toDataURL(), coordinates: g.corners });
+  map.addLayer({ id: "fog", type: "raster", source: "fog", paint: { "raster-opacity": 0.88, "raster-fade-duration": 0 } }, map.getLayer("goes") ? "goes" : undefined);
+  fogSourceKey = g.key;
+}
+// The fog picture is re-encoded and handed to the map a few times a second while it changes.
+function pushFog() { const s = map.getSource("fog"); if (s) s.updateImage({ url: fogCanvas.toDataURL() }); }
+let tweenId = 0;
+async function showFog(H, L, animate) {
+  const g = state.grids[state.region]; if (!g) return;
+  ensureFogLayer(g);
+  const from = { ...state.shown }, id = ++tweenId;
+  const dur = animate ? 700 : 0, t0 = performance.now();
+  let lastPush = 0;
+  while (true) {
+    const t = dur ? clamp((performance.now() - t0) / dur, 0, 1) : 1;
+    const e = t * t * (3 - 2 * t);
+    const h = from.H + (H - from.H) * e, l = from.L + (L - from.L) * e;
+    state.shown = { H: h, L: l };
+    if (t >= 1 || performance.now() - lastPush > 90) { drawFog(g, h, l); pushFog(); lastPush = performance.now(); }
+    if (t >= 1) break;
+    await nextFrame();
+    if (id !== tweenId) return;
+  }
+}
+
+/* ---------------- Weather data ---------------- */
+const VARS = "temperature_2m,relative_humidity_2m,cloud_cover_low,wind_speed_10m,wind_direction_10m";
+async function fetchOpenMeteo(base, R, extra) {
+  const pts = R.points;
+  const q = "latitude=" + pts.map((p) => p.lat).join(",") + "&longitude=" + pts.map((p) => p.lon).join(",") +
+    "&hourly=" + VARS + "&timezone=" + encodeURIComponent(TZ) + extra;
+  const r = await fetch(base + "?" + q);
+  if (!r.ok) throw new Error("Open-Meteo " + r.status);
+  let j = await r.json(); if (!Array.isArray(j)) j = [j];
+  const out = { pts: {}, utcOffset: j[0].utc_offset_seconds || 0, times: j[0].hourly.time.slice(0, 24) };
+  let any = false;
+  pts.forEach((p, k) => {
+    const hr = j[k].hourly;
+    const a = (name) => hr[name].slice(0, 24);
+    out.pts[p.id] = { temp: a("temperature_2m"), rh: a("relative_humidity_2m"), cloud: a("cloud_cover_low"), wspd: a("wind_speed_10m"), wdir: a("wind_direction_10m") };
+    if (out.pts[p.id].cloud.some((v) => v != null)) any = true;
+  });
+  if (!any) throw new Error("no data for that day");
+  return out;
+}
+async function loadWeather(R) {
+  if (state.mode === "live") {
+    return fetchOpenMeteo("https://api.open-meteo.com/v1/forecast", R, "&forecast_days=1");
+  }
+  const d = state.date;
+  const ageDays = (Date.parse(pacificToday()) - Date.parse(d)) / 864e5;
+  const archive = () => fetchOpenMeteo("https://archive-api.open-meteo.com/v1/archive", R, "&start_date=" + d + "&end_date=" + d);
+  const recent = () => fetchOpenMeteo("https://api.open-meteo.com/v1/forecast", R, "&start_date=" + d + "&end_date=" + d);
+  if (ageDays < 0) throw new Error("that day hasn't happened yet");
+  if (ageDays <= 60) { try { return await recent(); } catch (e) { return archive(); } }
+  try { return await archive(); } catch (e) { if (ageDays <= 90) return recent(); throw e; }
+}
+
+/* ---------------- Live airport reports ---------------- */
+function skyText(props) {
+  const layers = props.cloudLayers || [];
+  const names = { FEW: "A few clouds", SCT: "Scattered clouds", BKN: "Broken clouds", OVC: "Overcast", VV: "Sky hidden by fog", CLR: "Clear", SKC: "Clear" };
+  if (!layers.length) return { text: props.textDescription || "No sky report", low: false };
+  const parts = layers.map((l) => {
+    const n = names[l.amount] || l.amount;
+    const b = l.base && l.base.value != null ? " at " + Math.round(l.base.value * 3.28084 / 100) * 100 + " ft" : "";
+    return n + b;
+  });
+  const low = layers.some((l) => ["BKN", "OVC", "VV"].includes(l.amount) && l.base && l.base.value != null && l.base.value <= 1200);
+  return { text: parts.join(", "), low };
+}
+async function loadObs(R) {
+  const res = await Promise.all(R.nws.map(async (s) => {
+    try {
+      const r = await fetch("https://api.weather.gov/stations/" + s.id + "/observations/latest", { headers: { Accept: "application/geo+json" } });
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json();
+      const pr = j.properties, [lon, lat] = j.geometry.coordinates;
+      return { ...s, lat, lon, ok: true, time: pr.timestamp, temp: pr.temperature && pr.temperature.value, vis: pr.visibility && pr.visibility.value, sky: skyText(pr) };
+    } catch (e) { return { ...s, ok: false }; }
+  }));
+  return res;
+}
+
+/* ---------------- Sun ---------------- */
+function sunAltitude(dateStr, hour, utcOffsetSec, lat, lon) {
+  const t = Date.parse(dateStr + "T00:00:00Z") + (hour + 0.5) * 3600e3 - utcOffsetSec * 1000;
+  const d = new Date(t);
+  const start = Date.UTC(d.getUTCFullYear(), 0, 0);
+  const n = (t - start) / 864e5;
+  const g = 2 * Math.PI / 365 * (n - 1);
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const eot = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const utcMin = d.getUTCHours() * 60 + d.getUTCMinutes();
+  const ha = ((utcMin + eot + 4 * lon) / 4 - 180) * Math.PI / 180;
+  const la = lat * Math.PI / 180;
+  return Math.asin(Math.sin(la) * Math.sin(decl) + Math.cos(la) * Math.cos(decl) * Math.cos(ha)) * 180 / Math.PI;
+}
+
+/* ---------------- Markers ---------------- */
+function clearMarkers() { markers.forEach((m) => m.remove()); markers = []; }
+function addMarkers(R) {
+  clearMarkers();
+  for (const l of R.labels) {
+    const el = document.createElement("div"); el.className = "gaplabel" + (l.kind === "water" ? " water" : ""); el.textContent = l.name;
+    markers.push(new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([l.lon, l.lat]).addTo(map));
+  }
+  for (const p of R.points) {
+    if (!p.cell) continue;
+    const el = document.createElement("div"); el.className = "pt";
+    el.innerHTML = '<div class="tag"><span class="nm"></span><small></small></div><div class="stem"></div><div class="pin"></div>';
+    el.querySelector(".nm").textContent = p.name;
+    p.el = el;
+    markers.push(new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([p.lon, p.lat]).addTo(map));
+  }
+}
+function addObsMarkers() {
+  for (const s of state.obs) {
+    if (!s.ok) continue;
+    const el = document.createElement("div"); el.className = "pt airport";
+    el.innerHTML = '<div class="tag"><span class="nm"></span><small></small></div><div class="stem"></div><div class="pin"></div>';
+    el.querySelector(".nm").textContent = s.id;
+    el.querySelector("small").textContent = s.sky.low ? "low cloud" : "no low cloud";
+    el.title = s.name + ": " + s.sky.text;
+    markers.push(new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([s.lon, s.lat]).addTo(map));
+  }
+}
+
+/* ---------------- Charts ---------------- */
+function sparkline(svgId, tipId, values, fmt, color, onPick) {
+  const svg = $(svgId), tip = $(tipId);
+  const W = svg.clientWidth || 300, Hh = 120, pl = 34, pr = 8, pt = 10, pb = 20;
+  svg.setAttribute("viewBox", "0 0 " + W + " " + Hh);
+  const vals = values.map((v) => (v == null || !isFinite(v) ? null : v));
+  const real = vals.filter((v) => v != null);
+  if (!real.length) { svg.innerHTML = '<text class="axis" x="' + (W / 2) + '" y="64" text-anchor="middle">No data</text>'; return; }
+  let lo = Math.min(0, ...real), hi = Math.max(...real); if (hi - lo < 1) hi = lo + 1;
+  const pad = (hi - lo) * 0.1; hi += pad; if (lo < 0) lo -= pad;
+  const X = (i) => pl + (W - pl - pr) * i / 23, Y = (v) => pt + (Hh - pt - pb) * (1 - (v - lo) / (hi - lo));
+  let s = "";
+  const ticks = [lo, (lo + hi) / 2, hi].map((v) => Math.round(v));
+  for (const t of [...new Set(ticks)]) s += '<line class="grid" x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(t) + '" y2="' + Y(t) + '"/><text class="axis" x="' + (pl - 5) + '" y="' + (Y(t) + 4) + '" text-anchor="end">' + t + "</text>";
+  for (const hh of [0, 6, 12, 18, 23]) s += '<text class="axis" x="' + X(hh) + '" y="' + (Hh - 4) + '" text-anchor="' + (hh === 0 ? "start" : hh === 23 ? "end" : "middle") + '">' + fmtHour(hh).replace(" ", "") + "</text>";
+  let d = "", pen = false;
+  vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1); pen = true; });
+  s += '<path class="line" d="' + d + '" stroke="' + color + '"/>';
+  s += '<line class="now" x1="' + X(state.hour) + '" x2="' + X(state.hour) + '" y1="' + pt + '" y2="' + (Hh - pb) + '"/>';
+  if (vals[state.hour] != null) s += '<circle class="dot" cx="' + X(state.hour) + '" cy="' + Y(vals[state.hour]) + '" r="5" fill="' + color + '"/>';
+  s += '<line class="hov" id="' + svgId + 'Hov" y1="' + pt + '" y2="' + (Hh - pb) + '" visibility="hidden"/>';
+  s += '<rect x="' + pl + '" y="0" width="' + (W - pl - pr) + '" height="' + Hh + '" fill="transparent" id="' + svgId + 'Hit"/>';
+  svg.innerHTML = s;
+  const hit = $(svgId + "Hit"), hov = $(svgId + "Hov");
+  const idx = (ev) => { const r = svg.getBoundingClientRect(); const x = (ev.clientX - r.left) * W / r.width; return clamp(Math.round((x - pl) / (W - pl - pr) * 23), 0, 23); };
+  hit.onpointermove = (ev) => {
+    const i = idx(ev); hov.setAttribute("x1", X(i)); hov.setAttribute("x2", X(i)); hov.setAttribute("visibility", "visible");
+    const r = svg.getBoundingClientRect();
+    tip.hidden = false; tip.textContent = fmtHour(i) + ": " + (vals[i] == null ? "no data" : fmt(vals[i]));
+    tip.style.left = (X(i) * r.width / W) + "px"; tip.style.top = (vals[i] == null ? 30 : Y(vals[i]) * r.height / Hh) + "px";
+  };
+  hit.onpointerleave = () => { hov.setAttribute("visibility", "hidden"); tip.hidden = true; };
+  hit.onclick = (ev) => onPick(idx(ev));
+}
+
+/* ---------------- Rendering the readouts ---------------- */
+function currentHL() {
+  if (state.manual) return state.manual;
+  const f = state.fits && state.fits[state.hour];
+  return f ? { H: f.H, L: f.L } : null;
+}
+function renderReadouts() {
+  const R = REGIONS[state.region], g = state.grids[state.region], h = state.hour;
+  $("clock").textContent = fmtHour(h);
+  const live = state.mode === "live", nowH = pacificHour();
+  $("timeLabel").textContent = live ? (h < nowH ? "Earlier today (model)" : h === nowH ? "Now" : "Later today (forecast)") : "Hour, Pacific time";
+  const wx = state.wx;
+  const coast = wx && wx.pts[R.coast], inland = wx && wx.pts[R.inland];
+  const cName = R.points.find((p) => p.id === R.coast).name, iName = R.points.find((p) => p.id === R.inland).name;
+  if (coast && inland && coast.temp[h] != null && inland.temp[h] != null) {
+    const gapF = cToF(inland.temp[h]) - cToF(coast.temp[h]);
+    $("gapBig").textContent = (gapF >= 0 ? "+" : "") + Math.round(gapF) + "°F";
+    $("gapText").textContent = iName + " " + fmtTemp(inland.temp[h]) + ", " + cName + " " + fmtTemp(coast.temp[h]) + ". " +
+      (gapF > 15 ? "A big gap: warm inland air rises and pulls cool, moist ocean air in behind it." : gapF > 5 ? "A moderate pull from the warm interior." : "Little pull: inland is barely warmer than the coast, so the ocean air has no strong reason to move.");
+  } else { $("gapBig").textContent = "–"; $("gapText").textContent = "No temperature data for this hour."; }
+
+  const hl = currentHL(), f = state.fits && state.fits[h];
+  $("manualBanner").hidden = !state.manual;
+  if (hl) {
+    $("layerBig").textContent = hl.L < 1 ? "No fog inland" : fmtKm(hl.L) + " inland";
+    let t = hl.L < 1 ? "The layer isn't reaching the coast's points this hour." : "Layer top about " + fmtM(hl.H) + ". Anything higher stays in sun; anything lower and connected to the sea is in fog.";
+    if (!state.manual && f) t += " Fits the weather model at " + f.matched + " of " + f.n + " points.";
+    $("layerText").textContent = t;
+    $("hSlider").value = hl.H; $("lSlider").value = Math.round(hl.L);
+  } else { $("layerBig").textContent = "–"; $("layerText").textContent = "Waiting for weather data. You can still drag the sliders below."; }
+  $("hVal").textContent = fmtM(+$("hSlider").value); $("lVal").textContent = fmtKm(+$("lSlider").value);
+
+  if (wx) {
+    const c = R.view.center;
+    const alt = sunAltitude(state.mode === "live" ? pacificToday() : state.date, h, wx.utcOffset, c[1], c[0]);
+    $("sunBig").textContent = alt < -6 ? "Night" : alt < 0 ? "Twilight" : Math.round(alt) + "° above the horizon";
+    $("sunText").textContent = alt < 0 ? "No sun: the ground cools, the air near it chills, and the marine layer can settle and thicken." : alt < 25 ? "Low sun: not much heating yet, so the fog usually holds." : "Strong sun warms the ground under thin fog and burns it off from the edges inward.";
+    const bright = 0.5 + 0.5 * clamp((alt + 6) / 24, 0, 1);
+    map.getCanvas().style.filter = bright < 0.99 ? "brightness(" + bright.toFixed(2) + ") saturate(" + (0.6 + 0.4 * bright).toFixed(2) + ")" : "";
+  }
+
+  // Table and map tags
+  const tb = $("ptTable").querySelector("tbody"); tb.innerHTML = "";
+  for (const p of R.points) {
+    const d = wx && wx.pts[p.id];
+    const dist = g && p.cell && hl ? distAt(g, p.cell, hl.H) : Infinity;
+    const drawn = g && p.cell && hl ? fogP(dist, hl.L) >= 0.5 : false;
+    const tr = document.createElement("tr");
+    const cells = [p.name + (p.fit === false ? " (temperature only)" : ""), d ? fmtTemp(d.temp[h]) : "–", d && d.cloud[h] != null ? d.cloud[h] + "%" : "–",
+      d ? compass(d.wdir[h]) + (d.wspd[h] != null ? " " + Math.round(d.wspd[h] * 0.621371) + " mph" : "") : "–",
+      g && p.cell ? Math.round(g.elev[p.cell.i]) + " m" : "outside map", !p.cell ? "–" : drawn ? "Yes" : "No"];
+    cells.forEach((v, k) => { const td = document.createElement("td"); td.textContent = v; if (k > 0 && k < 5) td.className = "num"; tr.appendChild(td); });
+    tb.appendChild(tr);
+    if (p.el) {
+      p.el.classList.toggle("fogged", drawn);
+      p.el.querySelector("small").textContent = d ? fmtTemp(d.temp[h]) : "";
+      p.el.title = p.name + (d ? ": " + fmtTemp(d.temp[h]) + (d.cloud[h] != null ? ", weather model " + d.cloud[h] + "% low cloud" : "") : "") + (drawn ? ", fog drawn" : "");
+    }
+  }
+  // Live airport table
+  $("liveCard").hidden = !live;
+  if (live) {
+    const ob = $("obsTable").querySelector("tbody"); ob.innerHTML = ""; let agree = 0, n = 0;
+    const hlNow = state.manual ? state.manual : (state.fits && state.fits[nowH]) || null;
+    for (const s of state.obs) {
+      const tr = document.createElement("tr");
+      let drawn = "–";
+      if (s.ok && g && hlNow) { const c = cellOf(g, s.lat, s.lon); if (c) { const dd = fogP(distAt(g, c, hlNow.H), hlNow.L) >= 0.5; drawn = dd ? "Yes" : "No"; n++; if (dd === s.sky.low) agree++; } }
+      const when = s.ok && s.time ? new Date(s.time).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }) : "";
+      const cells = s.ok ? [s.name + (when ? " · " + when : ""), s.sky.text, fmtTemp(s.temp), s.vis != null ? (s.vis / 1609.34).toFixed(1) + " mi" : "–", drawn] : [s.name, "No report", "–", "–", "–"];
+      cells.forEach((v, k) => { const td = document.createElement("td"); td.textContent = v; if (k === 2 || k === 3) td.className = "num"; tr.appendChild(td); });
+      ob.appendChild(tr);
+    }
+    $("obsNote").textContent = n ? "Right now the flyover agrees with " + agree + " of " + n + " airports on whether there's a low ceiling (broken or overcast below about 4,000 ft)." : "";
+  }
+  // Charts
+  if (wx) {
+    const gaps = [...Array(24)].map((_, i) => coast && inland && coast.temp[i] != null && inland.temp[i] != null ? cToF(inland.temp[i]) - cToF(coast.temp[i]) : null);
+    const css = getComputedStyle(document.documentElement);
+    sparkline("chartGap", "tipGap", gaps, (v) => (v >= 0 ? "+" : "") + Math.round(v) + "°F", css.getPropertyValue("--warm").trim(), (i) => setHour(i, true));
+    $("gapChartNote").textContent = iName + " minus " + cName + ". The bigger the gap, the harder the inland air pulls on the ocean air.";
+    const reach = state.fits ? state.fits.map((f) => (f ? f.L : null)) : [];
+    sparkline("chartReach", "tipReach", reach, (v) => Math.round(v) + " km (" + Math.round(v * 0.621371) + " mi)", css.getPropertyValue("--accent").trim(), (i) => setHour(i, true));
+  }
+}
+
+function setHour(h, animate) {
+  state.hour = clamp(h, 0, 23); $("hour").value = state.hour;
+  if (!state.manual) { const hl = currentHL(); if (hl) showFog(hl.H, hl.L, animate); }
+  renderReadouts(); syncUrl(); if (satOn) updateSat();
+}
+function syncUrl() {
+  const p = new URLSearchParams(); p.set("region", state.region);
+  if (state.mode === "live") p.set("mode", "live"); else { p.set("date", state.date); p.set("hour", state.hour); }
+  history.replaceState(null, "", "?" + p.toString());
+}
+
+/* ---------------- Satellite check (GOES-West visible, NASA GIBS) ---------------- */
+const GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GOES-West_ABI_Band2_Red_Visible_1km/default/{time}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png";
+let satOn = false, satErrors = 0, satTime = null;
+function satTimeFor() {
+  // The UTC time of the chosen hour; in live mode, the newest picture that is likely ready (about 40 minutes behind).
+  if (state.mode === "live" && state.hour === pacificHour()) {
+    const t = new Date(Date.now() - 40 * 60e3); t.setUTCMinutes(Math.floor(t.getUTCMinutes() / 10) * 10, 0, 0); return t;
+  }
+  const off = state.wx ? state.wx.utcOffset : -7 * 3600;
+  const day = state.mode === "live" ? pacificToday() : state.date;
+  return new Date(Date.parse(day + "T00:00:00Z") + state.hour * 3600e3 - off * 1000);
+}
+function satAvailable() {
+  const t = satTimeFor();
+  return Date.now() - t.getTime() < 85 * 864e5 && t.getTime() < Date.now() - 30 * 60e3;
+}
+function updateSat() {
+  const btn = $("satBtn"); if (!btn) return;
+  btn.setAttribute("aria-pressed", satOn);
+  btn.textContent = satOn ? "🛰 Satellite on" : "🛰 Satellite check";
+  const note = $("satNote");
+  if (!satOn) { if (map.getLayer("goes")) map.setLayoutProperty("goes", "visibility", "none"); note.hidden = true; return; }
+  note.hidden = false;
+  if (!satAvailable()) { if (map.getLayer("goes")) map.setLayoutProperty("goes", "visibility", "none"); note.textContent = "No satellite picture: NASA keeps the GOES-West pictures used here for about the last three months only."; return; }
+  const t = satTimeFor(); satTime = t;
+  const iso = t.toISOString().slice(0, 19) + "Z";
+  const tiles = [GIBS.replace("{time}", iso)];
+  if (!map.getSource("goes")) {
+    map.addSource("goes", { type: "raster", tiles, tileSize: 256, maxzoom: 7, attribution: "Satellite: NOAA GOES-West via NASA GIBS" });
+    map.addLayer({ id: "goes", type: "raster", source: "goes", paint: { "raster-opacity": 0.85, "raster-fade-duration": 0 } });
+  } else { map.getSource("goes").setTiles(tiles); map.setLayoutProperty("goes", "visibility", "visible"); }
+  satErrors = 0;
+  const c = REGIONS[state.region].view.center;
+  const alt = sunAltitude(state.mode === "live" ? pacificToday() : state.date, state.hour, state.wx ? state.wx.utcOffset : -25200, c[1], c[0]);
+  note.textContent = "Real satellite picture, GOES-West visible light, " + t.toLocaleString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit", month: "short", day: "numeric" }) + ". Bright white is cloud or fog. " +
+    (alt < 3 ? "It's dark at this hour, so the picture is black; try a daylight hour." : "Toggle it off and on to compare with the model. The picture is coarse (about 1 km), so narrow gaps blur.");
+}
+map.on("error", (e) => {
+  if (e && e.sourceId === "goes" && satOn) { satErrors++; if (satErrors === 4) $("satNote").textContent = "The satellite picture didn't load for this hour. NASA may not have it yet, or the service is busy."; }
+});
+
+/* ---------------- Tours ---------------- */
+let tourId = 0;
+function renderTours(R) {
+  const box = $("tours"); box.innerHTML = "";
+  const mk = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = label; b.onclick = fn; box.appendChild(b); };
+  R.tours.forEach((t) => mk("✈ " + t.name, () => runTour(t)));
+  mk("Overview", () => { tourId++; map.flyTo({ ...R.view, duration: 2500, essential: true }); });
+  mk("", () => { satOn = !satOn; updateSat(); });
+  box.lastChild.id = "satBtn"; box.lastChild.setAttribute("aria-pressed", "false");
+  updateSat();
+}
+async function runTour(t) {
+  const id = ++tourId;
+  for (const s of t.stops) {
+    if (id !== tourId) return;
+    map.flyTo({ ...s, duration: 4200, essential: true, curve: 1.2 });
+    await new Promise((r) => map.once("moveend", r));
+    await sleep(500);
+  }
+}
+["mousedown", "touchstart", "wheel"].forEach((ev) => map.getCanvasContainer().addEventListener(ev, () => { tourId++; }, { passive: true }));
+
+/* ---------------- Loading a region and a day ---------------- */
+async function loadAll() {
+  const token = ++state.loadToken;
+  const R = REGIONS[state.region];
+  await mapReady;
+  if (fogSourceKey !== state.region && map.getLayer("fog")) { map.removeLayer("fog"); map.removeSource("fog"); fogSourceKey = null; }
+  map.setMaxBounds([[R.bounds[0] - 0.8, R.bounds[1] - 0.6], [R.bounds[2] + 0.8, R.bounds[3] + 0.6]]);
+  renderTours(R);
+  $("questions").innerHTML = ""; R.questions.forEach((q) => { const li = document.createElement("li"); li.textContent = q; $("questions").appendChild(li); });
+  state.wx = null; state.fits = null; state.obs = [];
+  let g;
+  try { g = await buildGrid(state.region, (m) => { if (token === state.loadToken) setStatus(m); }); }
+  catch (e) { if (token === state.loadToken) setStatus("Couldn't load the terrain for the fog model (" + e.message + "). Try reloading."); return; }
+  if (token !== state.loadToken) return;
+  R.points.forEach((p) => { p.cell = cellOf(g, p.lat, p.lon); p.el = null; });
+  addMarkers(R);
+  ensureFogLayer(g);
+  renderReadouts();
+  setStatus(state.mode === "live" ? "Getting today's weather…" : "Getting the weather for " + new Date(state.date + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) + "…");
+  try {
+    const [wx, obs] = await Promise.all([loadWeather(R), state.mode === "live" ? loadObs(R) : Promise.resolve([])]);
+    if (token !== state.loadToken) return;
+    state.wx = wx; state.obs = obs;
+    state.fits = [...Array(24)].map((_, h) => fitHour(g, R, h));
+    if (state.mode === "live") { addObsMarkers(); state.hour = pacificHour(); $("hour").value = state.hour; }
+    setStatus("");
+  } catch (e) {
+    if (token !== state.loadToken) return;
+    setStatus("Couldn't get weather (" + e.message + "). The sliders still work.");
+  }
+  const hl = currentHL() || { H: R.H0, L: 0 };
+  state.shown = { ...hl };
+  await showFog(hl.H, hl.L, false);
+  renderReadouts(); syncUrl(); if (satOn) updateSat();
+}
+
+/* ---------------- Controls ---------------- */
+for (const [k, R] of Object.entries(REGIONS)) { const o = document.createElement("option"); o.value = k; o.textContent = R.name; $("region").appendChild(o); }
+$("region").value = state.region;
+$("date").value = state.date; $("date").max = pacificToday();
+$("hour").value = state.hour;
+function setMode(m) {
+  state.mode = m; $("modeReplay").setAttribute("aria-pressed", m === "replay"); $("modeLive").setAttribute("aria-pressed", m === "live");
+  $("dateField").hidden = m === "live";
+}
+setMode(state.mode);
+$("region").onchange = () => {
+  stopPlay(); state.region = $("region").value; state.manual = null; tourId++;
+  const R = REGIONS[state.region]; map.jumpTo({ ...R.view }); loadAll();
+};
+$("modeReplay").onclick = () => { if (state.mode === "replay") return; stopPlay(); setMode("replay"); loadAll(); };
+$("modeLive").onclick = () => { if (state.mode === "live") return; stopPlay(); setMode("live"); loadAll(); };
+$("date").onchange = () => { if (!$("date").value) return; stopPlay(); state.date = $("date").value; loadAll(); };
+$("hour").oninput = () => setHour(+$("hour").value, true);
+function stopPlay() { state.playing = false; $("play").textContent = "▶ Play"; $("play").setAttribute("aria-label", "Play the day"); }
+$("play").onclick = async () => {
+  if (state.playing) { stopPlay(); return; }
+  state.playing = true; $("play").textContent = "❚❚ Pause"; $("play").setAttribute("aria-label", "Pause");
+  while (state.playing) {
+    setHour((state.hour + 1) % 24, true);
+    await sleep(1300);
+  }
+};
+const onManual = () => {
+  stopPlay();
+  state.manual = { H: +$("hSlider").value, L: +$("lSlider").value };
+  showFog(state.manual.H, state.manual.L, false); renderReadouts();
+};
+$("hSlider").oninput = onManual; $("lSlider").oninput = onManual;
+$("backToWx").onclick = () => { state.manual = null; const hl = currentHL(); if (hl) showFog(hl.H, hl.L, true); renderReadouts(); };
+let resizeT; addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(renderReadouts, 150); });
+setInterval(() => { if (state.mode === "live" && !document.hidden) loadAll(); }, 15 * 60e3);
+
+loadAll();
+</script>
+</body>
+</html>
